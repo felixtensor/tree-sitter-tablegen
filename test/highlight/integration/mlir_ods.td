@@ -18,6 +18,13 @@ multiclass My_BinaryOps<string name> {
   def _bin : My_Op<name>;
 }
 
+let summary = "batch arithmetic op" in {
+//  ^ property.builtin
+  def SubOp : Op<"sub">;
+//    ^ type
+//            ^ type.builtin
+}
+
 def AddOp : Op<"add"> {
 // <- keyword
 //  ^ type

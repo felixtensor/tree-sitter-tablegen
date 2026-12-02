@@ -290,3 +290,47 @@ def C {
         type: (type)
         name: (identifier)
         value: (string_literal)))))
+
+==================
+Let assignment inside foreach block is error
+:error
+==================
+
+foreach i = 0...1 in {
+  let x = i;
+}
+
+---
+
+
+
+==================
+Object names followed by record body (ParseNameMode)
+==================
+
+def Prefix#Suffix { int x = 1; }
+def Value.Name { int x = 2; }
+
+---
+
+(source_file
+  (def_definition
+    name: (object_name
+      (paste_expression
+        left: (identifier)
+        right: (identifier)))
+    body: (body
+      (field_declaration
+        type: (type)
+        name: (identifier)
+        value: (integer_literal))))
+  (def_definition
+    name: (object_name
+      (identifier)
+      (value_suffix_dot
+        field: (identifier)))
+    body: (body
+      (field_declaration
+        type: (type)
+        name: (identifier)
+        value: (integer_literal)))))
