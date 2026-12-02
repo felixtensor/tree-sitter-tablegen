@@ -115,7 +115,7 @@ export default grammar({
       'class', $._identifier, optional($.template_parameters), optional($.parent_class_list), $.body,
     ),
     def_definition: $ => seq('def', optional($.object_name), optional($.parent_class_list), $.body),
-    defm_definition: $ => seq('defm', optional($.object_name), optional($.parent_class_list), ';'),
+    defm_definition: $ => seq('defm', optional($.object_name), $.parent_class_list, ';'),
     object_name: $ => $._value,
     defset_definition: $ => seq('defset', $.type, $._identifier, '=', '{', repeat($._top_level_item), '}'),
     deftype_definition: $ => seq('deftype', $._identifier, '=', $.type, ';'),
@@ -123,27 +123,29 @@ export default grammar({
 
     foreach_statement: $ => seq(
       'foreach', $._identifier, '=', choice($.range_list, $.range_piece, $._value), 'in',
-      choice(seq('{', repeat($._foreach_body_item), '}'), $._foreach_body_item),
+      choice(seq('{', repeat($._top_level_item), '}'), $._top_level_item),
     ),
-    _foreach_body_item: $ => choice($._top_level_item, $.field_declaration, $.let_assignment),
 
     if_statement: $ => prec.right(seq(
       'if', $._value, 'then', $._if_body, optional(seq('else', $._if_body)),
     )),
-    _if_body: $ => choice(seq('{', repeat($._foreach_body_item), '}'), $._foreach_body_item),
+    _if_body: $ => choice(seq('{', repeat($._top_level_item), '}'), $._top_level_item),
 
     let_statement: $ => seq(
       'let', $.let_item, repeat(seq(',', $.let_item)), 'in',
-      choice(seq('{', repeat($._foreach_body_item), '}'), $._foreach_body_item),
+      choice(seq('{', repeat($._top_level_item), '}'), $._top_level_item),
     ),
     let_item: $ => seq(optional($.let_mode), $._identifier, optional($.range_list), '=', $._value),
 
     multiclass_definition: $ => seq(
-      'multiclass', $._identifier, optional($.template_parameters), optional($.parent_class_list),
-      '{', repeat($._multiclass_body_item), '}',
+      'multiclass', $._identifier, optional($.template_parameters),
+      choice(
+        seq($.parent_class_list, ';'),
+        seq(optional($.parent_class_list), '{', repeat($._multiclass_body_item), '}'),
+      ),
     ),
     _multiclass_body_item: $ => choice(
-      $.def_definition, $.defm_definition, $.defvar_statement,
+      $.def_definition, $.defm_definition, $.defvar_statement, $.dump_statement,
       $.foreach_statement, $.if_statement, $.let_statement, $.assert_statement,
     ),
 
@@ -156,7 +158,7 @@ export default grammar({
     body: $ => choice(';', seq('{', repeat($._body_item), '}')),
     _body_item: $ => choice(
       $.field_declaration, $.let_assignment, $.defvar_statement,
-      $.assert_statement, $.foreach_statement, $.if_statement, $.dump_statement,
+      $.assert_statement, $.dump_statement,
     ),
 
     field_declaration: $ => seq(optional('field'), $.type, $._identifier, optional(seq('=', $._value)), ';'),

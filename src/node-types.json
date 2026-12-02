@@ -300,14 +300,6 @@
           "named": true
         },
         {
-          "type": "foreach_statement",
-          "named": true
-        },
-        {
-          "type": "if_statement",
-          "named": true
-        },
-        {
           "type": "let_assignment",
           "named": true
         }
@@ -578,7 +570,7 @@
     "fields": {},
     "children": {
       "multiple": true,
-      "required": false,
+      "required": true,
       "types": [
         {
           "type": "object_name",
@@ -979,10 +971,6 @@
           "named": true
         },
         {
-          "type": "field_declaration",
-          "named": true
-        },
-        {
           "type": "foreach_statement",
           "named": true
         },
@@ -1000,10 +988,6 @@
         },
         {
           "type": "integer_literal",
-          "named": true
-        },
-        {
-          "type": "let_assignment",
           "named": true
         },
         {
@@ -1122,10 +1106,6 @@
           "named": true
         },
         {
-          "type": "field_declaration",
-          "named": true
-        },
-        {
           "type": "foreach_statement",
           "named": true
         },
@@ -1143,10 +1123,6 @@
         },
         {
           "type": "integer_literal",
-          "named": true
-        },
-        {
-          "type": "let_assignment",
           "named": true
         },
         {
@@ -1415,10 +1391,6 @@
           "named": true
         },
         {
-          "type": "field_declaration",
-          "named": true
-        },
-        {
           "type": "foreach_statement",
           "named": true
         },
@@ -1428,10 +1400,6 @@
         },
         {
           "type": "include_directive",
-          "named": true
-        },
-        {
-          "type": "let_assignment",
           "named": true
         },
         {
@@ -1550,6 +1518,10 @@
         },
         {
           "type": "defvar_statement",
+          "named": true
+        },
+        {
+          "type": "dump_statement",
           "named": true
         },
         {

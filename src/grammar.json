@@ -460,16 +460,8 @@
           ]
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "parent_class_list"
-            },
-            {
-              "type": "BLANK"
-            }
-          ]
+          "type": "SYMBOL",
+          "name": "parent_class_list"
         },
         {
           "type": "STRING",
@@ -609,7 +601,7 @@
                   "type": "REPEAT",
                   "content": {
                     "type": "SYMBOL",
-                    "name": "_foreach_body_item"
+                    "name": "_top_level_item"
                   }
                 },
                 {
@@ -620,26 +612,9 @@
             },
             {
               "type": "SYMBOL",
-              "name": "_foreach_body_item"
+              "name": "_top_level_item"
             }
           ]
-        }
-      ]
-    },
-    "_foreach_body_item": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "_top_level_item"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "field_declaration"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "let_assignment"
         }
       ]
     },
@@ -703,7 +678,7 @@
               "type": "REPEAT",
               "content": {
                 "type": "SYMBOL",
-                "name": "_foreach_body_item"
+                "name": "_top_level_item"
               }
             },
             {
@@ -714,7 +689,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_foreach_body_item"
+          "name": "_top_level_item"
         }
       ]
     },
@@ -763,7 +738,7 @@
                   "type": "REPEAT",
                   "content": {
                     "type": "SYMBOL",
-                    "name": "_foreach_body_item"
+                    "name": "_top_level_item"
                   }
                 },
                 {
@@ -774,7 +749,7 @@
             },
             {
               "type": "SYMBOL",
-              "name": "_foreach_body_item"
+              "name": "_top_level_item"
             }
           ]
         }
@@ -848,28 +823,51 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "SYMBOL",
-              "name": "parent_class_list"
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "parent_class_list"
+                },
+                {
+                  "type": "STRING",
+                  "value": ";"
+                }
+              ]
             },
             {
-              "type": "BLANK"
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "parent_class_list"
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
+                  "type": "STRING",
+                  "value": "{"
+                },
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_multiclass_body_item"
+                  }
+                },
+                {
+                  "type": "STRING",
+                  "value": "}"
+                }
+              ]
             }
           ]
-        },
-        {
-          "type": "STRING",
-          "value": "{"
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_multiclass_body_item"
-          }
-        },
-        {
-          "type": "STRING",
-          "value": "}"
         }
       ]
     },
@@ -887,6 +885,10 @@
         {
           "type": "SYMBOL",
           "name": "defvar_statement"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "dump_statement"
         },
         {
           "type": "SYMBOL",
@@ -1024,14 +1026,6 @@
         {
           "type": "SYMBOL",
           "name": "assert_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "foreach_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "if_statement"
         },
         {
           "type": "SYMBOL",
