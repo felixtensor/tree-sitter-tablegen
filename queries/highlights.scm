@@ -2,92 +2,167 @@
 (line_comment) @comment
 (block_comment) @comment
 
-;; Keywords (statements)
-"class"      @keyword
-"def"        @keyword
-"defm"       @keyword
-"defset"     @keyword
-"deftype"    @keyword
-"defvar"     @keyword
-"multiclass" @keyword
-"let"        @keyword
-"in"         @keyword
-"foreach"    @keyword
-"if"         @keyword
-"then"       @keyword
-"else"       @keyword
-"include"    @keyword.import
-"assert"     @keyword
-"dump"       @keyword
-"field"      @keyword
+;; Keywords
+[
+  "class"
+  "def"
+  "defm"
+  "defset"
+  "deftype"
+  "defvar"
+  "multiclass"
+  "let"
+  "in"
+  "foreach"
+  "if"
+  "then"
+  "else"
+  "assert"
+  "dump"
+  "field"
+] @keyword
 
-(let_mode) @keyword.modifier
+(let_mode) @keyword
+
+"include" @keyword.import
 
 ;; Preprocessor
-"#define"  @keyword.directive
-"#ifdef"   @keyword.directive
-"#ifndef"  @keyword.directive
-"#else"    @keyword.directive
-"#endif"   @keyword.directive
+[
+  "#define"
+  "#ifdef"
+  "#ifndef"
+  "#else"
+  "#endif"
+] @keyword.directive
+
 (macro_name) @constant.macro
 
 ;; Types
-"bit"    @type.builtin
-"bits"   @type.builtin
-"int"    @type.builtin
-"string" @type.builtin
-"dag"    @type.builtin
-"code"   @type.builtin
-"list"   @type.builtin
+[
+  "bit"
+  "bits"
+  "int"
+  "string"
+  "dag"
+  "code"
+  "list"
+] @type.builtin
+
+(type
+  name: (identifier) @type)
 
 ;; Literals
-(integer_literal)  @number
-(string_literal)   @string
-(escape_sequence)  @string.escape
-(boolean_literal)  @boolean
-(unset_value)      @constant.builtin
+(integer_literal) @number
+(string_literal) @string
+(escape_sequence) @string.escape
+(boolean_literal) @boolean
+(unset_value) @constant.builtin
 
-;; Bang operators (single capture for the whole !xxx token)
+;; Bang operators
 (bang_operator) @function.builtin
-"!cond"         @function.builtin
+"!cond" @function.builtin
+"!switch" @function.builtin
 
 ;; Variable substitution (`$foo` / `$0` inside code_literal; `$bare` in DAG)
 (variable_substitution) @variable.parameter
-(variable_name)         @variable.parameter
+(variable_name) @variable.parameter
 
 ;; Code blocks
 (code_chunk) @string
 
-;; Class / def / multiclass names — definition position
-(class_definition (identifier) @type.definition)
-(def_definition (object_name (identifier) @constant))
-(multiclass_definition (identifier) @function.macro)
+;; Declarations & bindings (field-qualified)
+(class_definition
+  name: (identifier) @type.definition)
 
-;; Parent class references
-(parent_class (identifier) @type)
+(deftype_definition
+  name: (identifier) @type.definition)
 
-;; Field declarations — capture only the declared field name, not RHS refs.
-(field_declaration (type) . (identifier) @property)
+(def_definition
+  name: (object_name
+    (identifier) @constant))
 
-;; Named arguments — capture only the argument name, not RHS refs.
-(named_argument . (identifier) @field)
+(defset_definition
+  name: (identifier) @constant)
 
-;; Punctuation
-[ "{" "}" "[" "]" "(" ")" "<" ">" ] @punctuation.bracket
-[ "," ";" ":" "." ] @punctuation.delimiter
-[ "=" "#" ] @operator
+(multiclass_definition
+  name: (identifier) @function.macro)
 
-;; ─── MLIR dialect-flavor predicates ─────────────────────────────────────────
-;; (Per spec §2.1: dialect identification is queries-side, not grammar-side.)
+(defvar_statement
+  name: (identifier) @variable)
+
+(foreach_statement
+  variable: (identifier) @variable)
+
+(template_parameter
+  name: (identifier) @variable.parameter)
+
+;; References & member accesses (field-qualified)
+(parent_class
+  name: (identifier) @type)
+
+(anonymous_record
+  name: (identifier) @type)
+
+(field_declaration
+  name: (identifier) @property)
+
+(let_assignment
+  name: (identifier) @property)
+
+(let_item
+  name: (identifier) @property)
+
+(named_argument
+  name: (identifier) @variable.parameter)
+
+(value_suffix_dot
+  field: (identifier) @variable.member)
+
+;; Punctuation & operators
+[
+  "{"
+  "}"
+  "["
+  "]"
+  "("
+  ")"
+  "<"
+  ">"
+] @punctuation.bracket
+
+[
+  ","
+  ";"
+  ":"
+  "."
+] @punctuation.delimiter
+
+[
+  "="
+  "#"
+  "..."
+  "-"
+] @operator
+
+;; ─── MLIR ODS dialect-flavor predicates ──────────────────────────────────────
+;; Dialect-specific highlighting lives in queries rather than grammar rules.
 
 ;; Common MLIR ODS base classes
-(parent_class (identifier) @type.builtin
+(parent_class
+  name: (identifier) @type.builtin
   (#match? @type.builtin "^(Op|Pattern|Pat|Intrinsic|Attr|AttrDef|TypeDef|Dialect|Interface|OpInterface|AttrInterface|TypeInterface|Constraint|Pred|Property)$"))
 
-;; ODS def names that follow the "Op" / "Type" / "Attr" suffix convention
-(def_definition (object_name (identifier) @type)
+;; ODS def names following the Op / Type / Attr suffix convention
+(def_definition
+  name: (object_name
+    (identifier) @type)
   (#match? @type "Op$|Type$|Attr$"))
 
-;; Common ODS field names
-(field_declaration (type) . (identifier) @property.special
-  (#match? @property.special "^(arguments|results|regions|successors|summary|description|hasVerifier|hasCanonicalizer|hasCanonicalizeMethod|assemblyFormat|extraClassDeclaration|builders|hasFolder)$"))
+;; Common ODS built-in field names (declarations and let overrides)
+(field_declaration
+  name: (identifier) @property.builtin
+  (#match? @property.builtin "^(arguments|results|regions|successors|summary|description|hasVerifier|hasCanonicalizer|hasCanonicalizeMethod|assemblyFormat|extraClassDeclaration|builders|hasFolder)$"))
+
+(let_assignment
+  name: (identifier) @property.builtin
+  (#match? @property.builtin "^(arguments|results|regions|successors|summary|description|hasVerifier|hasCanonicalizer|hasCanonicalizeMethod|assemblyFormat|extraClassDeclaration|builders|hasFolder)$"))
