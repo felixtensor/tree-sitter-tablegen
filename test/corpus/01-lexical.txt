@@ -366,3 +366,38 @@ class 3rdClass : 2ndParent<1stArg, NormalArg>;
 1:44 - 1:45           ">"
 1:45 - 1:46       body
 1:45 - 1:46         ";"
+
+==================
+Reserved keyword rejected as field name
+:error
+==================
+
+def X { int class = 1; }
+
+---
+
+==================
+Reserved keyword rejected as class name
+:error
+==================
+
+class def;
+
+---
+
+==================
+Reserved keywords remain valid as preprocessor macro names
+==================
+
+#ifdef include
+#define def
+#endif
+
+---
+
+(source_file
+  (preprocessor_directive
+    (macro_name))
+  (preprocessor_directive
+    (macro_name))
+  (preprocessor_directive))
