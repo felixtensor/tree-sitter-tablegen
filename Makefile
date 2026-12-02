@@ -1,6 +1,7 @@
 LANGUAGE_NAME := tree-sitter-tablegen
 HOMEPAGE_URL := https://github.com/felixtensor/tree-sitter-tablegen
 VERSION := 0.1.0
+DESCRIPTION := TableGen grammar for tree-sitter
 
 # repository
 SRC_DIR := src
