@@ -19,7 +19,13 @@ export default grammar({
   extras: $ => [/\s+/, $.line_comment, $.block_comment],
   // Match keyword literals against `identifier` so reserved words are never silently lexed as identifiers.
   word: $ => $.identifier,
-  externals: $ => [$.code_chunk, $._leading_digit_ident, $._error_sentinel],
+  externals: $ => [
+    $.code_chunk,
+    $._string_content,
+    $._leading_digit_ident,
+    $.block_comment,
+    $._error_sentinel,
+  ],
   conflicts: $ => [
     [$.positional_arguments], // `,` after positional arg: next positional arg vs named args
     [$.range_piece, $._simple_value], // `foreach` iterator: `integer_literal` starts range piece or value
@@ -52,16 +58,7 @@ export default grammar({
     // =========================================================================
     // Comments & literals
     // =========================================================================
-    line_comment: _ => token(seq('//', /[^\n]*/)),
-    // Supports one level of nesting via a two-state regex.
-    block_comment: _ => token(seq(
-      '/*',
-      repeat(choice(
-        /[^*/]/, /\*[^/]/, /\/[^*]/,
-        seq('/*', repeat(choice(/[^*]/, /\*[^/]/)), '*/'),
-      )),
-      '*/',
-    )),
+    line_comment: _ => token(seq('//', /[^\r\n]*/)),
 
     // Identifiers may start with digits (e.g. `3rdX`, `1OverrideOp`); `integer_literal`
     // wins purely numeric / hex / binary ties via higher token precedence.
@@ -69,11 +66,10 @@ export default grammar({
     integer_literal: _ => token(prec(1, /[+-]?(0x[0-9a-fA-F]+|0b[01]+|[0-9]+)/)),
 
     // Adjacent string literals concatenate into one node (TGParser::ParseSimpleValue).
-    // Inner tokens use `token.immediate` so extras cannot leak inside; opening `"` is
-    // a regular token so extras are permitted between concatenated atoms.
+    // Inner content is scanned by external `_string_content` before `block_comment` /
+    // `line_comment` so comment delimiters inside strings are never hijacked.
     string_literal: $ => prec.left(repeat1($._string_atom)),
     _string_atom: $ => seq('"', repeat(choice($._string_content, $.escape_sequence)), token.immediate('"')),
-    _string_content: _ => token.immediate(/[^"\\\n]+/),
     escape_sequence: _ => token.immediate(/\\["\\tn']/),
 
     boolean_literal: _ => choice('true', 'false'),
