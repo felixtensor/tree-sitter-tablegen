@@ -166,11 +166,11 @@ All gates must pass before merge:
 
 1. **`tree-sitter generate`** — zero unresolved conflicts and zero diff on `src/`.
 2. **`npm run test` (`tree-sitter test`)** — 100% pass across `test/corpus/` and `test/highlight/`.
-3. **`tree-sitter fuzz --iterations 5`** — zero failures (required on scanner, conflict, or precedence changes).
+3. **`npm run fuzz`** — rebuilds and fuzzes the full corpus with 0 failures (`fuzz.yml` in CI).
 4. **`npm run test:examples`** — zero failures across all checked-in `examples/**/*.td`.
 5. **Query validation (CI)** — all 6 `queries/*.scm` compile, `tree-sitter tags` validates,
    `tree-sitter highlight --check` stays within the 5-capture allowlist, and `folds`/`indents` smoke-test cleanly.
-6. **Bindings** — `cargo test` (unit + doctest) and CI binding checks pass; `src/scanner.c`
+6. **Bindings & packaging** — `cargo test` (unit + doctest), CI binding checks, and `package-check.yml` (crates.io/PyPI/npm/Wasm/Node) pass; `src/scanner.c`
    compiles cleanly under strict C11 warnings (`-Wall -Wextra -Wpedantic -Wconversion -Werror`).
 
 ## Checklist for Grammar Changes
@@ -178,7 +178,7 @@ All gates must pass before merge:
 1. Add minimal positive and false-positive/error corpus cases in `test/corpus/` (plus `:cst`
    cases when external tokens alias existing named nodes) and highlight regressions in
    `test/highlight/` when highlighting behavior is affected.
-2. Run `tree-sitter generate`, `npm run test:all`, `tree-sitter fuzz`, and query checks;
+2. Run `tree-sitter generate`, `npm run test:all`, `npm run fuzz`, and query checks;
    record `STATE_COUNT` and `src/parser.c` size before and after significant changes.
 3. Justify any new declared conflict in both `grammar.js` and the table above.
 4. Update this document, `docs/QUERIES.md`, and `CHANGELOG.md` whenever the Public AST
