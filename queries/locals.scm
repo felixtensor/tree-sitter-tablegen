@@ -1,5 +1,10 @@
-;; Scopes (aligned with TGParser.cpp `PushScope()`)
-;; Note: `defset_definition` intentionally does not introduce a new scope.
+;; ---------------------------------------------------------------------------
+;; TableGen scopes, definitions, and references
+;; Scopes match LLVM `TGParser` `PushScope()` boundaries (`defset_definition`
+;; intentionally does not introduce a new scope).
+;; ---------------------------------------------------------------------------
+
+;; ── Scopes ──────────────────────────────────────────────────────────────────
 (class_definition) @local.scope
 (multiclass_definition) @local.scope
 (def_definition) @local.scope
@@ -8,7 +13,7 @@
 (if_statement) @local.scope
 (block) @local.scope
 
-;; Definitions (field-qualified to prevent RHS mis-tagging)
+;; ── Definitions ─────────────────────────────────────────────────────────────
 (class_definition
   name: (identifier) @local.definition)
 
@@ -37,7 +42,7 @@
 (field_declaration
   name: (identifier) @local.definition)
 
-;; References
+;; ── References ──────────────────────────────────────────────────────────────
 (identifier) @local.reference
 (variable_substitution) @local.reference
 (variable_name) @local.reference

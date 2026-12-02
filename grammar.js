@@ -13,15 +13,18 @@ const commaSep1 = rule => seq(rule, repeat(seq(',', rule)));
 /** @param {RuleOrLiteral} rule */
 const commaSepTrailing = rule => optional(seq(rule, repeat(seq(',', rule)), optional(',')));
 
-// Operator precedence ladder (lowest to highest, matching TGParser::ParseValue).
+// Rule-level precedence (higher binds tighter, matching TGParser::ParseValue):
+//   3 — SUFFIX:         value suffixes (`{...}`, `[...]`, `.field`) bind tightest
+//   2 — PASTE:          binary `left # right` paste binds tighter than trailing `#`
+//   1 — TRAILING_PASTE: trailing `left #` (empty RHS in class/def names)
 const PREC = {
   TRAILING_PASTE: 1,
   PASTE: 2,
   SUFFIX: 3,
 };
 
-// Global reserved keywords matching `TGLexer::LexIdentifier()` (26 keywords).
-// `append` and `prepend` are contextual keywords in `let` statements, not reserved.
+// All 26 keywords from LLVM `TGLexer::LexIdentifier()`.
+// `append` and `prepend` are contextual in `let` statements, not reserved.
 const RESERVED_KEYWORDS = [
   'int', 'bit', 'bits', 'string', 'list', 'code', 'dag',
   'class', 'def', 'true', 'false', 'foreach', 'defm', 'defset', 'deftype',
@@ -48,8 +51,10 @@ export default grammar({
     $._preproc_ifndef,
     $._preproc_else,
     $._preproc_endif,
+    // Never emitted or referenced in rules; valid only in error recovery.
     $._error_sentinel,
   ],
+  // Load-bearing GLR conflict; rationale in docs/ARCHITECTURE.md.
   conflicts: $ => [
     [$.positional_arguments], // `,` after positional arg: next positional arg vs named args
   ],
@@ -76,8 +81,8 @@ export default grammar({
       alias($._preproc_else, '#else'),
       alias($._preproc_endif, '#endif'),
     ),
-    // Separate token from `identifier` (word) so reserved keywords remain valid
-    // macro names (e.g. `#ifdef include`, per TGLexer::prepLexMacroName).
+    // Distinct from `identifier` (word) so reserved keywords remain valid
+    // macro names (e.g. `#ifdef include`, per `TGLexer::prepLexMacroName`).
     macro_name: _ => token(prec(1, /[A-Za-z_][A-Za-z0-9_]*/)),
 
     // =========================================================================
@@ -85,16 +90,16 @@ export default grammar({
     // =========================================================================
     line_comment: _ => token(seq('//', /[^\r\n]*/)),
 
-    // Standard identifiers start with `[A-Za-z_]`; leading-digit identifiers
-    // (e.g. `3rdX`, `0DTensorOf`, `0X10`) come from the external scanner and
-    // surface uniformly as `identifier` via `_identifier`.
+    // Standard identifiers match `[A-Za-z_][A-Za-z0-9_]*`; leading-digit forms
+    // (`3rdX`, `0DTensorOf`, `0X10`) come from the external scanner and alias
+    // uniformly to `identifier`.
     _identifier: $ => choice(alias($._leading_digit_ident, $.identifier), $.identifier),
     identifier: _ => token(/[A-Za-z_][A-Za-z0-9_]*/),
     integer_literal: _ => token(prec(1, /0x[0-9a-fA-F]+|0b[01]+|[+-]?[0-9]+/)),
 
-    // Adjacent string literals concatenate into one node (TGParser::ParseSimpleValue).
-    // Inner content is scanned by external `_string_content` before `block_comment` /
-    // `line_comment` so comment delimiters inside strings are never hijacked.
+    // Adjacent string atoms concatenate into one literal (`TGParser::ParseSimpleValue`).
+    // External `_string_content` runs before comments so `//` and `/*` inside
+    // strings are never hijacked by `extras`.
     string_literal: $ => prec.left(repeat1($._string_atom)),
     _string_atom: $ => seq('"', repeat(choice($._string_content, $.escape_sequence)), token.immediate('"')),
     escape_sequence: _ => token.immediate(/\\["\\tn']/),
@@ -135,8 +140,8 @@ export default grammar({
       ';',
     ),
 
-    // Matches TGParser::ParseValue(..., ParseNameMode): `{` begins the record
-    // body rather than a bit-range suffix on the object name.
+    // Matches `TGParser::ParseValue(..., ParseNameMode)`: `{` starts the
+    // record `body` rather than a bit-range suffix on `object_name`.
     object_name: $ => $._name_value,
     _name_value: $ => choice(
       $._name_suffixed_value,
@@ -192,6 +197,8 @@ export default grammar({
       'in',
       field('body', choice($.block, $._top_level_item)),
     ),
+    // Two explicit branches in `let_item` and `let_assignment` let contextual
+    // `append`/`prepend` act as either `let_mode` or field name without conflicts.
     _let_field_name: $ => choice(
       $._identifier,
       alias('append', $.identifier),
@@ -213,6 +220,8 @@ export default grammar({
       ),
     ),
 
+    // Empty `{ }` bodies are accepted syntactically for editor ergonomics;
+    // bodyless `;` requires `parent_class_list` per `TGParser::ParseMultiClass`.
     multiclass_definition: $ => seq(
       'multiclass',
       field('name', $._identifier),
@@ -301,7 +310,7 @@ export default grammar({
       repeat(choice($.code_chunk, $.variable_substitution)),
       token(seq('}', ']')),
     ),
-    // Emit `$N` (positional) and `$name` as one token inside code literals for uniform highlighting.
+    // Emit `$N` (positional) and `$name` as one token inside code literals.
     variable_substitution: _ => token.immediate(seq('$', /[A-Za-z0-9_]+/)),
 
     anonymous_record: $ => seq(
@@ -314,7 +323,7 @@ export default grammar({
       optional(seq('<', field('element_type', $.type), '>')),
     ),
 
-    // DAG `(op arg1, arg2, ...)`: operator and first arg are whitespace-separated; trailing comma allowed.
+    // Operator and first arg are whitespace-separated; trailing comma allowed.
     dag_value: $ => seq('(', field('operator', $.dag_arg), commaSepTrailing(field('argument', $.dag_arg)), ')'),
     dag_arg: $ => choice(
       seq(field('value', $._value), optional(seq(':', field('name', $.variable_name)))),
@@ -333,12 +342,14 @@ export default grammar({
     value_suffix_dot: $ => seq('.', field('field', $._identifier)),
 
     range_list: $ => seq('{', $.range_piece, repeat(seq(',', $.range_piece)), '}'),
+    // `prec(1)` prefers `range_list` over `bits_value` in `foreach` without a conflict.
     range_piece: $ => prec(1, choice(
       field('start', $._value),
       seq(field('start', $._value), '...', field('end', $._value)),
       seq(field('start', $._value), '-', field('end', $._value)),
       seq(field('start', $._value), field('end', $.integer_literal)),
     )),
+    // Two-bound only so single-value `foreach` iterables (e.g. `[1, 2]`) stay `_value`.
     _foreach_range_piece: $ => choice(
       seq(field('start', $._value), '...', field('end', $._value)),
       seq(field('start', $._value), '-', field('end', $._value)),

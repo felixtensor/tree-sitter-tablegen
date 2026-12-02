@@ -26,27 +26,22 @@ static inline bool is_ident_start(int32_t c) {
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
 
+// Scan raw text inside `[{ ... }]` until `$<id>` or `}]`.
+// A bare `$` not followed by an identifier char (e.g. `$._`) stays in the
+// chunk.
 static bool scan_code_chunk(TSLexer *lexer) {
-  // Scan chunk content until `$<id>` (variable substitution) or
-  // `}]` (end of code literal, matched as a combined token by the CFG).
-  // A bare `$` not followed by an identifier char is part of the chunk
-  // (e.g. `$._` literal text in op assembly format).
   bool consumed_any = false;
   while (!lexer->eof(lexer)) {
     if (lexer->lookahead == '$') {
-      // Peek without consuming: only stop if it begins a substitution.
       lexer->mark_end(lexer);
       advance(lexer);
-      int32_t after = lexer->lookahead;
-      if (is_ident_continue(after)) {
-        // Real substitution boundary — emit chunk so far.
+      if (is_ident_continue(lexer->lookahead)) {
         if (consumed_any) {
           lexer->result_symbol = CODE_CHUNK;
           return true;
         }
         return false;
       }
-      // Bare `$` — include it and keep scanning.
       consumed_any = true;
       lexer->mark_end(lexer);
       continue;
@@ -55,14 +50,12 @@ static bool scan_code_chunk(TSLexer *lexer) {
       lexer->mark_end(lexer);
       advance(lexer);
       if (lexer->lookahead == ']') {
-        // `}]` closes the block — stop chunk here.
         if (consumed_any) {
           lexer->result_symbol = CODE_CHUNK;
           return true;
         }
         return false;
       }
-      // Bare `}` inside code — include it in the chunk.
       consumed_any = true;
       lexer->mark_end(lexer);
       continue;
@@ -79,9 +72,9 @@ static bool scan_code_chunk(TSLexer *lexer) {
   return false;
 }
 
+// Consume `[^"\\\r\n]+` without skipping whitespace so `//` and `/*` inside
+// string literals are never hijacked as comments by `extras`.
 static bool scan_string_content(TSLexer *lexer) {
-  // Do not skip whitespace. Consume `[^"\\\r\n]+` so comment delimiters
-  // (`//`, `/*`) inside string literals are never hijacked by extras.
   bool consumed_any = false;
   while (!lexer->eof(lexer) && lexer->lookahead != '"' &&
          lexer->lookahead != '\\' && lexer->lookahead != '\n' &&
@@ -97,6 +90,8 @@ static bool scan_string_content(TSLexer *lexer) {
   return false;
 }
 
+// Match `TGLexer::prepIsDirective()` trailing boundary: EOF, whitespace, or
+// comment start (`//`, `/*`).
 static bool is_preproc_boundary(TSLexer *lexer) {
   if (lexer->eof(lexer)) {
     return true;
@@ -112,11 +107,9 @@ static bool is_preproc_boundary(TSLexer *lexer) {
   return false;
 }
 
+// Match line-start `#define`, `#ifdef`, `#ifndef`, `#else`, `#endif`.
 static bool scan_preprocessor_directive(TSLexer *lexer,
                                         const bool *valid_symbols) {
-  // Matches `TGLexer::prepIsDirective()` at line start after optional
-  // horizontal whitespace: `#define`, `#ifdef`, `#ifndef`, `#else`, `#endif`
-  // followed by whitespace, EOF, or comment start (`//` / `/*`).
   if (lexer->lookahead != '#') {
     return false;
   }
@@ -136,7 +129,7 @@ static bool scan_preprocessor_directive(TSLexer *lexer,
   }
   buf[len] = '\0';
 
-  enum TokenType token;
+  TSSymbol token;
   if (len == 6 && memcmp(buf, "define", 6) == 0) {
     token = PREPROC_DEFINE;
   } else if (len == 5 && memcmp(buf, "ifdef", 5) == 0) {
@@ -164,8 +157,8 @@ static bool scan_preprocessor_directive(TSLexer *lexer,
   return true;
 }
 
+// Match arbitrary-depth nested `/* ... */` (`TGLexer::SkipCComment()`).
 static bool scan_block_comment(TSLexer *lexer) {
-  // Matches `TGLexer::SkipCComment()`: arbitrary-depth nested `/* ... */`.
   if (lexer->lookahead != '/') {
     return false;
   }
@@ -201,10 +194,10 @@ static bool scan_block_comment(TSLexer *lexer) {
   return false;
 }
 
+// Match `[0-9]+[A-Za-z_][A-Za-z0-9_]*`. Per `TGLexer::LexNumber()`, only
+// lowercase `0x`/`0b` introduce hex/binary integers; `0X...`/`0B...` are
+// idents.
 static bool scan_leading_digit_ident(TSLexer *lexer) {
-  // Leading-digit identifier: `[0-9]+[A-Za-z_][A-Za-z0-9_]*`.
-  // Per `TGLexer::LexNumber()`, only lowercase `0x` / `0b` introduce hex and
-  // binary integers; uppercase `0X...` / `0B...` are identifiers.
   if (lexer->lookahead < '0' || lexer->lookahead > '9') {
     return false;
   }
@@ -252,22 +245,20 @@ bool tree_sitter_tablegen_external_scanner_scan(void *payload, TSLexer *lexer,
                                                 const bool *valid_symbols) {
   (void)payload;
 
-  // 1. Error recovery guard: never emit external tokens during recovery.
+  // Bail out during error recovery (when all external tokens are marked valid).
   if (valid_symbols[ERROR_SENTINEL]) {
     return false;
   }
 
-  // 2. Inside `[{ ... }]` code literals: never skip whitespace or scan extras.
+  // Raw content tokens: never skip whitespace or scan comments/directives.
   if (valid_symbols[CODE_CHUNK]) {
     return scan_code_chunk(lexer);
   }
-
-  // 3. Inside `"..."` string literals: never skip whitespace or scan comments.
   if (valid_symbols[STRING_CONTENT]) {
     return scan_string_content(lexer);
   }
 
-  // 4. Shared whitespace skipping with line-start tracking (`FileOrLineStart`).
+  // Skip leading whitespace while tracking `FileOrLineStart`.
   bool at_line_start = (lexer->get_column(lexer) == 0);
   while (!lexer->eof(lexer) && iswspace((wint_t)lexer->lookahead)) {
     if (lexer->lookahead == '\n' || lexer->lookahead == '\r') {
@@ -276,17 +267,12 @@ bool tree_sitter_tablegen_external_scanner_scan(void *payload, TSLexer *lexer,
     lexer->advance(lexer, true);
   }
 
-  // 5. Line-start preprocessor directive keywords (`#define`, `#ifdef`, ...).
   if (at_line_start && lexer->lookahead == '#') {
     return scan_preprocessor_directive(lexer, valid_symbols);
   }
-
-  // 6. Nested block comment `/* ... */`.
   if (valid_symbols[BLOCK_COMMENT] && lexer->lookahead == '/') {
     return scan_block_comment(lexer);
   }
-
-  // 7. Leading-digit identifier `[0-9]+[A-Za-z_][A-Za-z0-9_]*`.
   if (valid_symbols[LEADING_DIGIT_IDENT] && lexer->lookahead >= '0' &&
       lexer->lookahead <= '9') {
     return scan_leading_digit_ident(lexer);

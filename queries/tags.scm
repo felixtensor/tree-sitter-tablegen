@@ -1,4 +1,8 @@
-;; Definitions
+;; ---------------------------------------------------------------------------
+;; TableGen symbol navigation tags
+;; ---------------------------------------------------------------------------
+
+;; ── Definitions ─────────────────────────────────────────────────────────────
 (class_definition
   name: (identifier) @name) @definition.class
 
@@ -15,7 +19,7 @@
 (deftype_definition
   name: (identifier) @name) @definition.type
 
-;; References
+;; ── References ──────────────────────────────────────────────────────────────
 (parent_class
   name: (identifier) @name) @reference.class
 

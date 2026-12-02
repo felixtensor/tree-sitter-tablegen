@@ -1,9 +1,11 @@
-;; Inject tree-sitter-cpp into TableGen code blocks — only when the enclosing
-;; field is unambiguously C++ code, not arbitrary text.
-;; Editors should provide tree-sitter-cpp as a sibling parser.
+;; ---------------------------------------------------------------------------
+;; TableGen C++ language injections
+;; Injects `cpp` into `code_literal` chunks only in unambiguous C++ contexts
+;; (`code`-typed fields and known C++-carrying ODS keys), avoiding prose fields
+;; such as `description` or `assemblyFormat`.
+;; ---------------------------------------------------------------------------
 
-;; Case 1: field declared with `code` type — always C++.
-;;   code extraClassDeclaration = [{ ... }];
+;; `code`-typed field declarations (e.g. `code extraClassDeclaration = [{ ... }];`).
 (field_declaration
   type: (type) @_type
   value: (code_literal
@@ -12,8 +14,7 @@
   (#set! injection.language "cpp")
   (#set! injection.combined))
 
-;; Case 2: field declaration (any type) whose name is a known C++-carrying ODS key.
-;;   string builders = [{ ... }];
+;; Known C++-carrying ODS keys on `field_declaration`, `let_assignment`, and `let_item`.
 (field_declaration
   name: (identifier) @_name
   value: (code_literal
@@ -22,8 +23,6 @@
   (#set! injection.language "cpp")
   (#set! injection.combined))
 
-;; Case 3: standalone let-assignment with a known C++-carrying ODS key.
-;;   let builders = [{ ... }];
 (let_assignment
   name: (identifier) @_name
   value: (code_literal
@@ -32,9 +31,6 @@
   (#set! injection.language "cpp")
   (#set! injection.combined))
 
-;; Case 4: let-item inside a comma-separated `let ... in { }` block.
-;;   let builders = [{ ... }],
-;;       verify = [{ ... }] in { ... }
 (let_item
   name: (identifier) @_name
   value: (code_literal
