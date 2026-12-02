@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+# Tag-only: verify committed package metadata against the tag, then publish a
+# GitHub release with the Wasm binary and complete source tarball.
+
+concurrency:
+  group: ${{github.workflow}}-${{github.ref}}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  # Tags must already include tree-sitter-managed version metadata and generated artifacts.
+  verify-version:
+    name: Verify version metadata matches tag
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up tree-sitter
+        uses: ./.github/actions/setup-tree-sitter
+
+      - name: Set up NodeJS
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Check tree-sitter-managed version metadata
+        run: |
+          set -euo pipefail
+
+          version="${GITHUB_REF_NAME#v}"
+          echo "Checking tree-sitter-managed version metadata for ${version}"
+
+          # Let tree-sitter update every version-bearing file it owns.
+          tree-sitter version "$version"
+          tree-sitter generate
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Version metadata is already committed for ${GITHUB_REF_NAME}."
+            exit 0
+          fi
+
+          echo "::error::Version metadata is not fully committed for ${GITHUB_REF_NAME}."
+          echo "Run these commands before creating the release tag, then commit the resulting changes:"
+          echo "  tree-sitter version ${version}"
+          echo "  tree-sitter generate"
+          echo "  npm install --package-lock-only --ignore-scripts --no-audit --no-fund"
+          echo ""
+          echo "Changed files after applying version metadata checks:"
+          git status --short
+          echo ""
+          echo "Diff summary:"
+          git --no-pager diff --stat
+          echo ""
+          echo "Diff:"
+          git --no-pager diff --no-ext-diff
+          exit 1
+
+  github-release:
+    needs: verify-version
+    uses: tree-sitter/workflows/.github/workflows/release.yml@dca539e07998ac429e185349d3dd194d2c7418d3
