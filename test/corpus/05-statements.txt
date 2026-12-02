@@ -241,3 +241,37 @@ Defm without parent class list is error
 defm Foo;
 
 ---
+
+==================
+Foreach over value expression range and range list
+==================
+
+foreach i = C.Zero...C.Two in def;
+foreach j = { 0-3, 5 } in def Z;
+
+---
+
+(source_file
+  (foreach_statement
+    (identifier)
+    (range_piece
+      (identifier)
+      (value_suffix_dot
+        (identifier))
+      (identifier)
+      (value_suffix_dot
+        (identifier)))
+    (def_definition
+      (body)))
+  (foreach_statement
+    (identifier)
+    (range_list
+      (range_piece
+        (integer_literal)
+        (integer_literal))
+      (range_piece
+        (integer_literal)))
+    (def_definition
+      (object_name
+        (identifier))
+      (body))))
