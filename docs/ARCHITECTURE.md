@@ -1,20 +1,20 @@
 # Architecture
 
 Design decisions, public CST/AST contracts, and contributor gates for `tree-sitter-tablegen`.
-This document is a reference contract aligned with upstream LLVM `TGLexer.cpp` / `TGParser.cpp`.
+This document is a reference contract aligned with upstream LLVM `TGLexer.cpp` and `TGParser.cpp`,
+not a changelog or status report.
 
 ## Public AST Surface
 
-These named nodes and `field(...)` names form the public contract consumed by queries,
-editors, and bindings. **Do not rename or remove them without explicit review.**
-Helper rules prefixed with `_` are implementation detail and excluded from this surface.
+These named nodes and `field(...)` names form the contract consumed by queries, editors,
+and bindings. **Do not rename or remove them without explicit review.** Helper rules
+prefixed with `_` are implementation detail and excluded from this surface.
 
-> **Field cardinality note:** Fields marked `[*]` or `[+]` are repeated; consumers must
-> iterate them with `children_by_field_name(...)`. In addition, fields typed as `_value`
-> (for example `value:`, `condition:`, `left:`, `right:`, `start:`, `end:`, `argument:`)
-> can emit a base value node followed by one or more `value_suffix_*` siblings when the
-> expression has suffixes (`x{0}`, `x[0]`, `x.field`), so callers handling suffixed
-> expressions should also use `children_by_field_name(...)`.
+> **Field cardinality:** Fields marked `[*]` or `[+]` are repeated; consumers must iterate
+> them with `children_by_field_name(...)`. Fields typed as `_value` (`value:`, `condition:`,
+> `left:`, `right:`, `start:`, `end:`, `argument:`) can also emit a base value node followed
+> by one or more `value_suffix_*` siblings (`x{0}`, `x[0]`, `x.field`), so callers handling
+> suffixed expressions should likewise use `children_by_field_name(...)`.
 
 ### Directives & Top-Level Declarations
 
@@ -92,44 +92,30 @@ Leaf tokens: `line_comment`, `block_comment`, `identifier`, `macro_name`,
 
 | Layer | Implementation | Responsibilities |
 | --- | --- | --- |
-| **External Scanner** | `src/scanner.c` | Stateless lexical disambiguation that cannot be expressed cleanly in DFA regexes: error-recovery sentinel, raw `[{ ... }]` `code_chunk`, string content protection (`STRING_CONTENT`), line-start preprocessor directive keywords (`PREPROC_*`), arbitrary-depth nested `/* ... */` (`BLOCK_COMMENT`), and leading-digit identifiers (`LEADING_DIGIT_IDENT`). |
+| **External Scanner** | `src/scanner.c` | Stateless lexical disambiguation outside DFA regexes: error-recovery sentinel, raw `[{ ... }]` chunks, string content protection, line-start preprocessor directives, arbitrary-depth nested `/* ... */` comments, and leading-digit identifiers. |
 | **CFG Grammar** | `grammar.js` | Declarations, statements, control flow, types, values, precedence ladder, `ParseNameMode` object names, global reserved words, contextual `let` keywords, and public AST `field(...)` layout. |
-| **Semantic Queries** | `queries/*.scm` | Syntax highlighting (including MLIR ODS dialect conventions), lexical scopes/locals, selective C++ code-block injections, navigation tags, folding, and indentation. |
+| **Semantic Queries** | `queries/*.scm` | Syntax highlighting (core TableGen + MLIR ODS predicates), scopes/locals, selective C++ injections, navigation tags, folding, and indentation. |
 
 ## Key Design Decisions
 
-### 1. Stateless External Scanner Contract (`src/scanner.c`)
+### Stateless External Scanner (`src/scanner.c`)
 
-All external tokens are **stateless** (`create` returns `NULL`, `serialize` returns `0`).
-`enum TokenType` mirrors `grammar.js` `externals` in exact order and dispatches in strict
+All external tokens are stateless (`create` returns `NULL`, `serialize` returns `0`).
+`enum TokenType` mirrors `grammar.js` `externals` in exact order and dispatches in
 priority order:
 
-1. **Error-recovery guard (`ERROR_SENTINEL`)**: returns `false` immediately whenever
-   `valid_symbols[ERROR_SENTINEL]` is set, preventing external tokens from firing during
-   tree-sitter error recovery.
-2. **Code block content (`CODE_CHUNK`)**: does not skip whitespace; consumes until `$<id>`
-   or `}]`. Prevents `BLOCK_COMMENT`, `PREPROC_*`, and `LEADING_DIGIT_IDENT` from
-   intruding into C++ code inside `[{ ... }]`.
-3. **String literal content (`STRING_CONTENT`)**: does not skip whitespace; consumes
-   `[^"\\\r\n]+` and returns immediately before extras scanning. Prevents `//`
-   (`line_comment`) and `/*` (`BLOCK_COMMENT`) inside strings from being hijacked as
-   comments.
-4. **Shared whitespace skipping & `FileOrLineStart`**: skips whitespace while tracking
-   whether the token starts at column 0 or after `\n`/`\r`.
-5. **Line-start preprocessor directives (`PREPROC_*`)**: fires only when
-   `at_line_start && lookahead == '#'`, matches `#define`/`#ifdef`/`#ifndef`/`#else`/`#endif`,
-   and checks `TGLexer::prepIsDirective()` boundary characters (whitespace, EOF, `//`, or
-   `/*`). Placed in `extras` via `preprocessor_directive` so directives can appear between
-   any tokens (such as inside parent class lists or record bodies) without hijacking
-   inline paste expressions (`foo#endif`, `bar #ifdef`).
-6. **Arbitrary-depth nested block comments (`BLOCK_COMMENT`)**: matches
-   `TGLexer::SkipCComment()` using a `depth` counter; unclosed comments return `false`.
-7. **Leading-digit identifiers (`LEADING_DIGIT_IDENT`)**: matches
-   `[0-9]+[A-Za-z_][A-Za-z0-9_]*`, bailing out only on lowercase `0x`/`0b` per
-   `TGLexer::LexNumber()`. Exposed uniformly as `identifier` via `_identifier` across all
-   identifier positions.
+| Token | Role |
+| --- | --- |
+| `ERROR_SENTINEL` | Never emitted; returns `false` immediately during error recovery. |
+| `CODE_CHUNK` | Raw content inside `[{ ... }]` up to `$<id>` or `}]` (no whitespace skipping). |
+| `STRING_CONTENT` | Consumes `[^"\\\r\n]+` before `extras` so `//` and `/*` inside strings never lex as comments. |
+| `PREPROC_*` | Matches line-start `#define`, `#ifdef`, `#ifndef`, `#else`, `#endif` with `TGLexer::prepIsDirective()` boundary checks; placed in `extras` via `preprocessor_directive` so directives work in any token gap without hijacking inline paste (`foo#endif`). |
+| `BLOCK_COMMENT` | Matches arbitrary-depth nested `/* ... */` (`TGLexer::SkipCComment()`); returns `false` if unclosed. |
+| `LEADING_DIGIT_IDENT` | Matches `[0-9]+[A-Za-z_][A-Za-z0-9_]*`, yielding only to lowercase `0x`/`0b` per `TGLexer::LexNumber()`, and aliases uniformly to `identifier` via `_identifier`. |
 
-### 2. Expression Precedence & `ParseNameMode`
+Do not add scanner tokens or state unless pure grammar cannot express the syntax safely.
+
+### Expression Precedence & `ParseNameMode`
 
 `grammar.js` enforces a three-level precedence ladder matching `TGParser::ParseValue()`:
 
@@ -137,70 +123,63 @@ priority order:
 - `PREC.PASTE` (2): binary `left # right`
 - `PREC.TRAILING_PASTE` (1): trailing `left #`
 
-This guarantees that `(P[0] GPR:$val)` and `(foo#bar $a)` bind the suffix/paste to the
-DAG operator rather than splitting it across DAG arguments, while `(apply [{ ... }])`
-remains safe because `[{` is lexed as a distinct combined token.
+This binds `(P[0] GPR:$val)` and `(foo#bar $a)` to the DAG operator while keeping
+`(apply [{ ... }])` safe because `[{` is a combined token. For `object_name`, `_name_value`
+mirrors `TGParser::ParseValue(..., ParseNameMode)` by permitting `.id`, `[...]`, and `#`
+suffixes while excluding `{...}` so `{` starts the record `body`.
 
-For `object_name` (`def <name> { ... }`), the grammar mirrors `TGParser::ParseValue(..., ParseNameMode)`
-via `_name_value`, which permits `.id`, `[...]`, and `#` paste suffixes but excludes
-`{...}` so that `{` unambiguously begins the record `body`.
-
-### 3. Global Reserved Words & Contextual `let` Keywords
+### Reserved Words & Contextual `let` Keywords
 
 - `RESERVED_KEYWORDS` declares all 26 keywords from `TGLexer::LexIdentifier()` under
   `reserved: { global }`.
-- `macro_name` uses a distinct token precedence (`token(prec(1, ...))`) rather than the
-  `word` token (`identifier`) so `#ifdef include` and `#define def` remain valid per
-  `TGLexer::prepLexMacroName()`.
-- `append` and `prepend` are **not** reserved keywords; `let_assignment` and `let_item`
-  use explicit two-branch rules with `_let_field_name` so `let append = 42;`,
-  `let prepend = 99;`, `let append append = [5];`, and `int append = 1;` all parse
-  deterministically without conflicts.
+- `macro_name` uses `token(prec(1, ...))` rather than the `word` token (`identifier`), so
+  `#ifdef include` and `#define def` remain valid per `TGLexer::prepLexMacroName()`.
+- `append` and `prepend` are contextual in `let`; explicit two-branch rules in
+  `let_assignment` and `let_item` with `_let_field_name` parse `let append = 42;`,
+  `let append append = [5];`, and `int append = 1;` without conflicts.
 
-### 4. Strict `TGParser.cpp` Alignment & Intentional Deviations
+### Upstream `TGParser` Alignment & Boundaries
 
-- `multiclass_definition` allows `;` without `{ ... }` only when `parent_class_list` is
-  present (`TGParser.cpp:4514`).
-- `defm_definition` requires `parent_class_list` (`TGParser.cpp:4585`).
+- `multiclass_definition` permits bodyless `;` only with `parent_class_list`
+  (`TGParser::ParseMultiClass()`). Empty `multiclass MC { }` bodies are intentionally
+  accepted syntactically for editor ergonomics while editing.
+- `defm_definition` requires `parent_class_list` (`TGParser::ParseDefm()`).
 - `_body_item` permits only `field_declaration`, `let_assignment`, `defvar_statement`,
-  `assert_statement`, and `dump_statement` (`TGParser.cpp:3805`).
-- `foreach_statement`, `if_statement`, and `let_statement` bodies use a named `block`
-  node (`{ repeat(_top_level_item) }`) or a single `_top_level_item`, preventing anonymous
-  `{` tokens from binding to statement fields and enabling independent folding of `then`
-  and `else` blocks.
-- `type` is directly recursive (`list<field('element', $.type)>`), preventing nested
-  `bits<N>` or `list<T>` fields from leaking into outer `type` nodes.
-- **Intentional editor allowance:** Empty `multiclass MC { }` bodies are accepted
-  syntactically for editor ergonomics while editing, even though `TGParser.cpp:4520`
-  emits a semantic diagnostic for empty multiclasses.
-
-### 5. Known Out-of-Scope Boundaries
-
-A static syntax tree parser does not evaluate `#define`/`#ifdef` macros. Files that use
-conditional compilation to guard syntactically invalid text in disabled branches (e.g.
-LLVM's `prep-region-processing.td`) or split balanced delimiters across `#ifdef` branches
-(e.g. `predicate-patfags.td`) are out of scope by design.
+  `assert_statement`, and `dump_statement` (`TGParser::ParseObjectBody()`).
+- `foreach_statement`, `if_statement`, and `let_statement` wrap `{ ... }` in a named
+  `block` node so statement fields stay single-valued and `then`/`else` fold independently.
+- `type` is directly recursive (`list<field('element', $.type)>`) so nested `bits<N>` and
+  `list<T>` fields never leak into outer `type` nodes.
+- **Out-of-scope preprocessor evaluation:** A static parser does not evaluate
+  `#define`/`#ifdef` branches; files guarding syntactically invalid text or splitting
+  balanced delimiters across `#ifdef` branches are out of scope by design.
 
 ## Declared Conflicts
 
 | Conflict | Reason |
 | --- | --- |
-| `[$.positional_arguments]` | In `argument_list`, after a positional argument and `,`, LR(1) cannot distinguish whether the next item is another positional argument (`identifier` as value) or the start of `named_arguments` (`identifier = value`) without looking past `identifier` for `=`. |
+| `[$.positional_arguments]` | In `argument_list`, after a positional argument and `,`, LR(1) cannot distinguish another positional argument (`identifier`) from the start of `named_arguments` (`identifier = value`) without looking past `identifier` for `=`. |
 
-No other GLR conflicts are declared.
+## Correctness Gates
 
-## Correctness Gates & Checklist for Grammar Changes
+All gates must pass before merge:
 
-Before merging any grammar or scanner change, verify all gates:
+1. **`tree-sitter generate`** — zero unresolved conflicts and zero diff on `src/`.
+2. **`npm run test` (`tree-sitter test`)** — 100% pass across `test/corpus/` and `test/highlight/`.
+3. **`tree-sitter fuzz --iterations 5`** — zero failures (required on scanner, conflict, or precedence changes).
+4. **`npm run test:examples`** — zero failures across all checked-in `examples/**/*.td`.
+5. **Query validation (CI)** — all 6 `queries/*.scm` compile, `tree-sitter tags` validates,
+   `tree-sitter highlight --check` stays within the 5-capture allowlist, and `folds`/`indents` smoke-test cleanly.
+6. **Bindings** — `cargo test` (unit + doctest) and CI binding checks pass; `src/scanner.c`
+   compiles cleanly under strict C11 warnings (`-Wall -Wextra -Wpedantic -Wconversion -Werror`).
 
-1. `tree-sitter generate` succeeds with zero unexpected conflicts and committed
-   `src/parser.c`, `src/grammar.json`, `src/node-types.json` have zero diff.
-2. `tree-sitter test` passes 100% of `test/corpus/` and `test/highlight/` tests.
-3. `tree-sitter fuzz --iterations 5` completes with 0 failures (required whenever
-   `src/scanner.c`, `conflicts`, or precedence changes).
-4. `tree-sitter parse --quiet --stat 'examples/**/*.td'` passes with 0 failures.
-5. All 6 queries in `queries/*.scm` compile cleanly via `tree-sitter query`; `tags.scm`
-   passes `tree-sitter tags`; `highlights.scm` passes `tree-sitter highlight --check`
-   within the documented 5-capture allowlist.
-6. `cargo test` (unit + doctest) passes.
-7. Record `STATE_COUNT` and `src/parser.c` size before and after significant changes.
+## Checklist for Grammar Changes
+
+1. Add minimal positive and false-positive/error corpus cases in `test/corpus/` (plus `:cst`
+   cases when external tokens alias existing named nodes) and highlight regressions in
+   `test/highlight/` when highlighting behavior is affected.
+2. Run `tree-sitter generate`, `npm run test:all`, `tree-sitter fuzz`, and query checks;
+   record `STATE_COUNT` and `src/parser.c` size before and after significant changes.
+3. Justify any new declared conflict in both `grammar.js` and the table above.
+4. Update this document, `docs/QUERIES.md`, and `CHANGELOG.md` whenever the Public AST
+   Surface or query vocabulary changes.
