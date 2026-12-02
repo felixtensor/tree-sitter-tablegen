@@ -10,12 +10,23 @@ def Exprs {
 //                       ^ punctuation.delimiter
   int mapped = !switch(k, 0: 1, 2: 3, 9);
 //             ^ function.builtin
+  list<Foo> all = !instances<Foo>();
+//                ^ function.builtin
+//                           ^ type
   string pasted = "a" # "b";
 //                    ^ operator
   dag pattern = (ins I32:$lhs, $rhs);
 //^ type.builtin
 //                       ^ variable.parameter
 //                             ^ variable.parameter
+  dag sliced = (P[0] GPR:$val);
+//               ^ punctuation.bracket
+//                ^ number
+//                 ^ punctuation.bracket
+//                       ^ variable.parameter
+  dag pasted_op = (foo#bar $a);
+//                    ^ operator
+//                         ^ variable.parameter
   int member = Rec.field_val;
 //                ^ punctuation.delimiter
 //                 ^ variable.member
@@ -24,6 +35,9 @@ def Exprs {
 //                     ^ operator
   bits<4> dash = Val{7 - 4};
 //                     ^ operator
+  bits<1> glc = cpol{CPolBit.GLC};
+//                          ^ punctuation.delimiter
+//                           ^ variable.member
   Foo anon = Maker<1>;
 //^ type
 //           ^ type
