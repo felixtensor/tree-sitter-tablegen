@@ -348,3 +348,65 @@ def D { int x = !cond(a: 1, b: 2, true: 0); }
           (cond_clause
             (boolean_literal)
             (integer_literal)))))))
+
+==================
+Switch bang operator
+==================
+
+def D { int x = !switch(VT, v2f32: v2i32, v4f32: v4i32, untyped); }
+
+---
+
+(source_file
+  (def_definition
+    (object_name
+      (identifier))
+    (body
+      (field_declaration
+        (type)
+        (identifier)
+        (switch_operator_call
+          (identifier)
+          (switch_clause
+            (identifier)
+            (identifier))
+          (switch_clause
+            (identifier)
+            (identifier))
+          (identifier))))))
+
+==================
+Switch operator without default is error
+:error
+==================
+
+def D { int x = !switch(VT, v2f32: v2i32); }
+
+---
+
+==================
+Switch operator with trailing comma after default is error
+:error
+==================
+
+def D { int x = !switch(VT, v2f32: v2i32, untyped,); }
+
+---
+
+==================
+Zero-argument instances bang operator
+==================
+
+foreach i = !instances<Foo>() in def;
+
+---
+
+(source_file
+  (foreach_statement
+    (identifier)
+    (bang_operator_call
+      (bang_operator)
+      (type
+        (identifier)))
+    (def_definition
+      (body))))

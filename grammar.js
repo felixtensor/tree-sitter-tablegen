@@ -181,7 +181,7 @@ export default grammar({
     _simple_value: $ => choice(
       $.integer_literal, $.string_literal, $.boolean_literal, $.unset_value,
       $.bits_value, $.list_value, $.dag_value, $.anonymous_record,
-      $.bang_operator_call, $.cond_operator_call,
+      $.bang_operator_call, $.cond_operator_call, $.switch_operator_call,
       prec.dynamic(1, $.code_literal),
       $._identifier,
     ),
@@ -255,11 +255,15 @@ export default grammar({
     ),
     bang_operator_call: $ => seq(
       $.bang_operator, optional(seq('<', $.type, '>')),
-      '(', $._value, repeat(seq(',', $._value)), optional(','), ')',
+      '(', commaSepTrailing($._value), ')',
     ),
     cond_operator_call: $ => seq(
       '!cond', '(', $.cond_clause, repeat(seq(',', $.cond_clause)), optional(','), ')',
     ),
     cond_clause: $ => seq($._value, ':', $._value),
+    switch_operator_call: $ => seq(
+      '!switch', '(', $._value, ',', repeat1(seq($.switch_clause, ',')), $._value, ')',
+    ),
+    switch_clause: $ => seq($._value, ':', $._value),
   },
 });
