@@ -8,21 +8,23 @@ def D { list<int> xs = [1, 2, 3]<int>; list<int> empty = []; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (list_value
+        type: (type
+          element: (type))
+        name: (identifier)
+        value: (list_value
           (integer_literal)
           (integer_literal)
           (integer_literal)
-          (type)))
+          element_type: (type)))
       (field_declaration
-        (type)
-        (identifier)
-        (list_value)))))
+        type: (type
+          element: (type))
+        name: (identifier)
+        value: (list_value)))))
 
 ==================
 Bits literal
@@ -34,14 +36,14 @@ def D { bits<4> b = {1, 0, 1, 0}; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type
-          (integer_literal))
-        (identifier)
-        (bits_value
+        type: (type
+          size: (integer_literal))
+        name: (identifier)
+        value: (bits_value
           (integer_literal)
           (integer_literal)
           (integer_literal)
@@ -57,22 +59,22 @@ def D { dag x = (op a, b:$name, $bare); }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (dag_value
-          (dag_arg
-            (identifier))
-          (dag_arg
-            (identifier))
-          (dag_arg
-            (identifier)
-            (variable_name))
-          (dag_arg
-            (variable_name)))))))
+        type: (type)
+        name: (identifier)
+        value: (dag_value
+          operator: (dag_arg
+            value: (identifier))
+          argument: (dag_arg
+            value: (identifier))
+          argument: (dag_arg
+            value: (identifier)
+            name: (variable_name))
+          argument: (dag_arg
+            name: (variable_name)))))))
 
 ==================
 Value suffix range_list bit access and slice
@@ -84,59 +86,59 @@ def D { int a = X{0}; int b = X{0...3}; int c = X{0,2,4}; int d = X[0]; int e = 
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (identifier)
-        (value_suffix_braces
+        type: (type)
+        name: (identifier)
+        value: (identifier)
+        value: (value_suffix_braces
           (range_list
             (range_piece
-              (integer_literal)))))
+              start: (integer_literal)))))
       (field_declaration
-        (type)
-        (identifier)
-        (identifier)
-        (value_suffix_braces
+        type: (type)
+        name: (identifier)
+        value: (identifier)
+        value: (value_suffix_braces
           (range_list
             (range_piece
-              (integer_literal)
-              (integer_literal)))))
+              start: (integer_literal)
+              end: (integer_literal)))))
       (field_declaration
-        (type)
-        (identifier)
-        (identifier)
-        (value_suffix_braces
+        type: (type)
+        name: (identifier)
+        value: (identifier)
+        value: (value_suffix_braces
           (range_list
             (range_piece
-              (integer_literal))
+              start: (integer_literal))
             (range_piece
-              (integer_literal))
+              start: (integer_literal))
             (range_piece
-              (integer_literal)))))
+              start: (integer_literal)))))
       (field_declaration
-        (type)
-        (identifier)
-        (identifier)
-        (value_suffix_brackets
+        type: (type)
+        name: (identifier)
+        value: (identifier)
+        value: (value_suffix_brackets
           (slice_element
-            (integer_literal))))
+            start: (integer_literal))))
       (field_declaration
-        (type)
-        (identifier)
-        (identifier)
-        (value_suffix_brackets
+        type: (type)
+        name: (identifier)
+        value: (identifier)
+        value: (value_suffix_brackets
           (slice_element
-            (integer_literal)
-            (integer_literal))))
+            start: (integer_literal)
+            end: (integer_literal))))
       (field_declaration
-        (type)
-        (identifier)
-        (identifier)
-        (value_suffix_dot
-          (identifier))))))
+        type: (type)
+        name: (identifier)
+        value: (identifier)
+        value: (value_suffix_dot
+          field: (identifier))))))
 
 ==================
 Paste expression with trailing
@@ -148,16 +150,16 @@ def D { string s = "a" # b # ; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (paste_expression
-          (paste_expression
-            (string_literal)
-            (identifier)))))))
+        type: (type)
+        name: (identifier)
+        value: (paste_expression
+          left: (paste_expression
+            left: (string_literal)
+            right: (identifier)))))))
 
 ==================
 Anonymous record as value
@@ -169,16 +171,16 @@ def D { Foo x = MyClass<1, "y">; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type
-          (identifier))
-        (identifier)
-        (anonymous_record
-          (identifier)
-          (argument_list
+        type: (type
+          name: (identifier))
+        name: (identifier)
+        value: (anonymous_record
+          name: (identifier)
+          arguments: (argument_list
             (positional_arguments
               (integer_literal)
               (string_literal))))))))
@@ -194,39 +196,39 @@ def Y { dag args = (ins 1DTensorOf<[Index]>:$x); }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (parent_class_list
+    parents: (parent_class_list
       (parent_class
-        (identifier)
-        (argument_list
+        name: (identifier)
+        arguments: (argument_list
           (positional_arguments
             (list_value
               (anonymous_record
-                (identifier)
-                (argument_list
+                name: (identifier)
+                arguments: (argument_list
                   (positional_arguments
                     (list_value
                       (identifier))))))))))
-    (body))
+    body: (body))
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (dag_value
-          (dag_arg
-            (identifier))
-          (dag_arg
-            (anonymous_record
-              (identifier)
-              (argument_list
+        type: (type)
+        name: (identifier)
+        value: (dag_value
+          operator: (dag_arg
+            value: (identifier))
+          argument: (dag_arg
+            value: (anonymous_record
+              name: (identifier)
+              arguments: (argument_list
                 (positional_arguments
                   (list_value
                     (identifier)))))
-            (variable_name)))))))
+            name: (variable_name)))))))
 
 ==================
 Named arguments after positional
@@ -238,23 +240,23 @@ def D : C<1, 2, name=3, other="x">;
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (parent_class_list
+    parents: (parent_class_list
       (parent_class
-        (identifier)
-        (argument_list
+        name: (identifier)
+        arguments: (argument_list
           (positional_arguments
             (integer_literal)
             (integer_literal))
           (named_arguments
             (named_argument
-              (identifier)
-              (integer_literal))
+              name: (identifier)
+              value: (integer_literal))
             (named_argument
-              (identifier)
-              (string_literal))))))
-    (body)))
+              name: (identifier)
+              value: (string_literal))))))
+    body: (body)))
 
 ==================
 Bang operator basic forms
@@ -271,40 +273,41 @@ def D {
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (bang_operator_call
-          (bang_operator)
-          (integer_literal)
-          (integer_literal)))
+        type: (type)
+        name: (identifier)
+        value: (bang_operator_call
+          operator: (bang_operator)
+          argument: (integer_literal)
+          argument: (integer_literal)))
       (field_declaration
-        (type)
-        (identifier)
-        (bang_operator_call
-          (bang_operator)
-          (type)
-          (identifier)))
+        type: (type)
+        name: (identifier)
+        value: (bang_operator_call
+          operator: (bang_operator)
+          type: (type)
+          argument: (identifier)))
       (field_declaration
-        (type)
-        (identifier)
-        (bang_operator_call
-          (bang_operator)
-          (list_value
+        type: (type
+          element: (type))
+        name: (identifier)
+        value: (bang_operator_call
+          operator: (bang_operator)
+          argument: (list_value
             (integer_literal))
-          (list_value
+          argument: (list_value
             (integer_literal))))
       (field_declaration
-        (type)
-        (identifier)
-        (bang_operator_call
-          (bang_operator)
-          (boolean_literal)
-          (integer_literal)
-          (integer_literal))))))
+        type: (type)
+        name: (identifier)
+        value: (bang_operator_call
+          operator: (bang_operator)
+          argument: (boolean_literal)
+          argument: (integer_literal)
+          argument: (integer_literal))))))
 
 ==================
 Sort bang operator
@@ -316,11 +319,21 @@ def D { list<int> sorted = !sort(x, [3, 1, 2], x); }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
-      (field_declaration (type) (identifier)
-        (bang_operator_call (bang_operator) (identifier) (list_value (integer_literal) (integer_literal) (integer_literal)) (identifier))))))
+    body: (body
+      (field_declaration
+        type: (type
+          element: (type))
+        name: (identifier)
+        value: (bang_operator_call
+          operator: (bang_operator)
+          argument: (identifier)
+          argument: (list_value
+            (integer_literal)
+            (integer_literal)
+            (integer_literal))
+          argument: (identifier))))))
 
 ==================
 Cond operator
@@ -332,22 +345,22 @@ def D { int x = !cond(a: 1, b: 2, true: 0); }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (cond_operator_call
-          (cond_clause
-            (identifier)
-            (integer_literal))
-          (cond_clause
-            (identifier)
-            (integer_literal))
-          (cond_clause
-            (boolean_literal)
-            (integer_literal)))))))
+        type: (type)
+        name: (identifier)
+        value: (cond_operator_call
+          clause: (cond_clause
+            condition: (identifier)
+            value: (integer_literal))
+          clause: (cond_clause
+            condition: (identifier)
+            value: (integer_literal))
+          clause: (cond_clause
+            condition: (boolean_literal)
+            value: (integer_literal)))))))
 
 ==================
 Switch bang operator
@@ -359,21 +372,21 @@ def D { int x = !switch(VT, v2f32: v2i32, v4f32: v4i32, untyped); }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (switch_operator_call
-          (identifier)
-          (switch_clause
-            (identifier)
-            (identifier))
-          (switch_clause
-            (identifier)
-            (identifier))
-          (identifier))))))
+        type: (type)
+        name: (identifier)
+        value: (switch_operator_call
+          key: (identifier)
+          clause: (switch_clause
+            pattern: (identifier)
+            value: (identifier))
+          clause: (switch_clause
+            pattern: (identifier)
+            value: (identifier))
+          default: (identifier))))))
 
 ==================
 Switch operator without default is error
@@ -384,6 +397,8 @@ def D { int x = !switch(VT, v2f32: v2i32); }
 
 ---
 
+
+
 ==================
 Switch operator with trailing comma after default is error
 :error
@@ -392,6 +407,8 @@ Switch operator with trailing comma after default is error
 def D { int x = !switch(VT, v2f32: v2i32, untyped,); }
 
 ---
+
+
 
 ==================
 Zero-argument instances bang operator
@@ -403,13 +420,13 @@ foreach i = !instances<Foo>() in def;
 
 (source_file
   (foreach_statement
-    (identifier)
-    (bang_operator_call
-      (bang_operator)
-      (type
-        (identifier)))
-    (def_definition
-      (body))))
+    variable: (identifier)
+    iterable: (bang_operator_call
+      operator: (bang_operator)
+      type: (type
+        name: (identifier)))
+    body: (def_definition
+      body: (body))))
 
 ==================
 Range piece with value expression
@@ -421,21 +438,21 @@ def D { let Inst{13} = cpol{CPolBit.GLC}; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (let_assignment
-        (identifier)
-        (range_list
+        name: (identifier)
+        range: (range_list
           (range_piece
-            (integer_literal)))
-        (identifier)
-        (value_suffix_braces
+            start: (integer_literal)))
+        value: (identifier)
+        value: (value_suffix_braces
           (range_list
             (range_piece
-              (identifier)
-              (value_suffix_dot
-                (identifier)))))))))
+              start: (identifier)
+              start: (value_suffix_dot
+                field: (identifier)))))))))
 
 ==================
 DAG operator with slice suffix and paste expression
@@ -453,72 +470,105 @@ def A#B# : Base;
 
 (source_file
   (def_definition
-    (parent_class_list
+    parents: (parent_class_list
       (parent_class
-        (identifier)
-        (argument_list
+        name: (identifier)
+        arguments: (argument_list
           (positional_arguments
             (dag_value
-              (dag_arg
-                (identifier)
-                (value_suffix_brackets
+              operator: (dag_arg
+                value: (identifier)
+                value: (value_suffix_brackets
                   (slice_element
-                    (integer_literal))))
-              (dag_arg
-                (identifier)
-                (variable_name)))
+                    start: (integer_literal))))
+              argument: (dag_arg
+                value: (identifier)
+                name: (variable_name)))
             (dag_value
-              (dag_arg
-                (identifier)
-                (value_suffix_brackets
+              operator: (dag_arg
+                value: (identifier)
+                value: (value_suffix_brackets
                   (slice_element
-                    (integer_literal))))
-              (dag_arg
-                (variable_name))
-              (dag_arg
-                (variable_name)))))))
-    (body))
+                    start: (integer_literal))))
+              argument: (dag_arg
+                name: (variable_name))
+              argument: (dag_arg
+                name: (variable_name)))))))
+    body: (body))
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (dag_value
-          (dag_arg
-            (paste_expression
-              (identifier)
-              (identifier)))
-          (dag_arg
-            (variable_name))))
+        type: (type)
+        name: (identifier)
+        value: (dag_value
+          operator: (dag_arg
+            value: (paste_expression
+              left: (identifier)
+              right: (identifier)))
+          argument: (dag_arg
+            name: (variable_name))))
       (field_declaration
-        (type)
-        (identifier)
-        (dag_value
-          (dag_arg
-            (identifier))
-          (dag_arg
-            (code_literal
+        type: (type)
+        name: (identifier)
+        value: (dag_value
+          operator: (dag_arg
+            value: (identifier))
+          argument: (dag_arg
+            value: (code_literal
               (code_chunk)))))
       (field_declaration
-        (type)
-        (identifier)
-        (dag_value
-          (dag_arg
-            (identifier))
-          (dag_arg
-            (identifier))
-          (dag_arg
-            (list_value
+        type: (type)
+        name: (identifier)
+        value: (dag_value
+          operator: (dag_arg
+            value: (identifier))
+          argument: (dag_arg
+            value: (identifier))
+          argument: (dag_arg
+            value: (list_value
               (integer_literal)))))))
   (def_definition
-    (object_name
+    name: (object_name
       (paste_expression
-        (paste_expression
-          (identifier)
-          (identifier))))
-    (parent_class_list
+        left: (paste_expression
+          left: (identifier)
+          right: (identifier))))
+    parents: (parent_class_list
       (parent_class
-        (identifier)))
-    (body)))
+        name: (identifier)))
+    body: (body)))
+
+==================
+Nested recursive list and bits types
+==================
+
+def D {
+  list<bits<8>> a;
+  list<list<int>> b;
+  list<MyClass> c;
+}
+
+---
+
+(source_file
+  (def_definition
+    name: (object_name
+      (identifier))
+    body: (body
+      (field_declaration
+        type: (type
+          element: (type
+            size: (integer_literal)))
+        name: (identifier))
+      (field_declaration
+        type: (type
+          element: (type
+            element: (type)))
+        name: (identifier))
+      (field_declaration
+        type: (type
+          element: (type
+            name: (identifier)))
+        name: (identifier)))))

@@ -8,7 +8,7 @@ include "foo.td"
 
 (source_file
   (include_directive
-    (string_literal)))
+    path: (string_literal)))
 
 ==================
 Preprocessor define
@@ -20,7 +20,7 @@ Preprocessor define
 
 (source_file
   (preprocessor_directive
-    (macro_name)))
+    name: (macro_name)))
 
 ==================
 Preprocessor ifdef ifndef else endif
@@ -36,10 +36,10 @@ Preprocessor ifdef ifndef else endif
 
 (source_file
   (preprocessor_directive
-    (macro_name))
+    name: (macro_name))
   (preprocessor_directive)
   (preprocessor_directive
-    (macro_name))
+    name: (macro_name))
   (preprocessor_directive)
   (preprocessor_directive))
 
@@ -53,8 +53,8 @@ class C;
 
 (source_file
   (class_definition
-    (identifier)
-    (body)))
+    name: (identifier)
+    body: (body)))
 
 ==================
 Class with body
@@ -66,15 +66,15 @@ class C { int a = 1; string b; }
 
 (source_file
   (class_definition
-    (identifier)
-    (body
+    name: (identifier)
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (integer_literal))
+        type: (type)
+        name: (identifier)
+        value: (integer_literal))
       (field_declaration
-        (type)
-        (identifier)))))
+        type: (type)
+        name: (identifier)))))
 
 ==================
 Class with field keyword prefix and inheritance
@@ -86,14 +86,14 @@ class C : Parent { field int a; }
 
 (source_file
   (class_definition
-    (identifier)
-    (parent_class_list
+    name: (identifier)
+    parents: (parent_class_list
       (parent_class
-        (identifier)))
-    (body
+        name: (identifier)))
+    body: (body
       (field_declaration
-        (type)
-        (identifier)))))
+        type: (type)
+        name: (identifier)))))
 
 ==================
 Def with body and let assignment
@@ -105,22 +105,22 @@ def D : Parent { let foo = 1; let append bar = 2; defvar v = 3; assert v, "msg";
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (parent_class_list
+    parents: (parent_class_list
       (parent_class
-        (identifier)))
-    (body
+        name: (identifier)))
+    body: (body
       (let_assignment
-        (identifier)
-        (integer_literal))
+        name: (identifier)
+        value: (integer_literal))
       (let_assignment
-        (let_mode)
-        (identifier)
-        (integer_literal))
+        mode: (let_mode)
+        name: (identifier)
+        value: (integer_literal))
       (defvar_statement
-        (identifier)
-        (integer_literal))
+        name: (identifier)
+        value: (integer_literal))
       (assert_statement
-        (identifier)
-        (string_literal)))))
+        condition: (identifier)
+        message: (string_literal)))))

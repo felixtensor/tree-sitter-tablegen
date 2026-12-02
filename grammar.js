@@ -68,11 +68,11 @@ export default grammar({
       $.multiclass_definition,
     ),
 
-    include_directive: $ => seq('include', $.string_literal),
+    include_directive: $ => seq('include', field('path', $.string_literal)),
     preprocessor_directive: $ => choice(
-      seq(alias($._preproc_define, '#define'), $.macro_name),
-      seq(alias($._preproc_ifdef, '#ifdef'), $.macro_name),
-      seq(alias($._preproc_ifndef, '#ifndef'), $.macro_name),
+      seq(alias($._preproc_define, '#define'), field('name', $.macro_name)),
+      seq(alias($._preproc_ifdef, '#ifdef'), field('name', $.macro_name)),
+      seq(alias($._preproc_ifndef, '#ifndef'), field('name', $.macro_name)),
       alias($._preproc_else, '#else'),
       alias($._preproc_endif, '#endif'),
     ),
@@ -105,23 +105,36 @@ export default grammar({
     // =========================================================================
     // Types
     // =========================================================================
-    _type: $ => choice(
+    type: $ => choice(
       'bit', 'int', 'string', 'dag', 'code',
-      seq('bits', '<', $.integer_literal, '>'),
-      seq('list', '<', $._type, '>'),
-      $._identifier, // ClassID
+      seq('bits', '<', field('size', $.integer_literal), '>'),
+      seq('list', '<', field('element', $.type), '>'),
+      field('name', $._identifier), // ClassID
     ),
-    // Visible alias for highlight and AST queries.
-    type: $ => $._type,
 
     // =========================================================================
     // Declarations & control flow
     // =========================================================================
     class_definition: $ => seq(
-      'class', $._identifier, optional($.template_parameters), optional($.parent_class_list), $.body,
+      'class',
+      field('name', $._identifier),
+      optional(field('parameters', $.template_parameters)),
+      optional(field('parents', $.parent_class_list)),
+      field('body', $.body),
     ),
-    def_definition: $ => seq('def', optional($.object_name), optional($.parent_class_list), $.body),
-    defm_definition: $ => seq('defm', optional($.object_name), $.parent_class_list, ';'),
+    def_definition: $ => seq(
+      'def',
+      optional(field('name', $.object_name)),
+      optional(field('parents', $.parent_class_list)),
+      field('body', $.body),
+    ),
+    defm_definition: $ => seq(
+      'defm',
+      optional(field('name', $.object_name)),
+      field('parents', $.parent_class_list),
+      ';',
+    ),
+
     // Matches TGParser::ParseValue(..., ParseNameMode): `{` begins the record
     // body rather than a bit-range suffix on the object name.
     object_name: $ => $._name_value,
@@ -134,26 +147,50 @@ export default grammar({
       prec.left(PREC.SUFFIX, seq($._simple_value, repeat1(choice($.value_suffix_brackets, $.value_suffix_dot)))),
     ),
     _name_paste_expression: $ => choice(
-      prec.left(PREC.PASTE, seq($._name_value, '#', $._name_value)),
-      prec.left(PREC.TRAILING_PASTE, seq($._name_value, '#')),
+      prec.left(PREC.PASTE, seq(field('left', $._name_value), '#', field('right', $._name_value))),
+      prec.left(PREC.TRAILING_PASTE, seq(field('left', $._name_value), '#')),
     ),
-    defset_definition: $ => seq('defset', $.type, $._identifier, '=', '{', repeat($._top_level_item), '}'),
-    deftype_definition: $ => seq('deftype', $._identifier, '=', $.type, ';'),
-    dump_statement: $ => seq('dump', $._value, ';'),
+
+    defset_definition: $ => seq(
+      'defset',
+      field('type', $.type),
+      field('name', $._identifier),
+      '=', '{', repeat(field('body', $._top_level_item)), '}',
+    ),
+    deftype_definition: $ => seq(
+      'deftype',
+      field('name', $._identifier),
+      '=',
+      field('type', $.type),
+      ';',
+    ),
+    dump_statement: $ => seq('dump', field('value', $._value), ';'),
+
+    block: $ => seq('{', repeat($._top_level_item), '}'),
 
     foreach_statement: $ => seq(
-      'foreach', $._identifier, '=', choice($.range_list, alias($._foreach_range_piece, $.range_piece), $._value), 'in',
-      choice(seq('{', repeat($._top_level_item), '}'), $._top_level_item),
+      'foreach',
+      field('variable', $._identifier),
+      '=',
+      field('iterable', choice($.range_list, alias($._foreach_range_piece, $.range_piece), $._value)),
+      'in',
+      field('body', choice($.block, $._top_level_item)),
     ),
 
     if_statement: $ => prec.right(seq(
-      'if', $._value, 'then', $._if_body, optional(seq('else', $._if_body)),
+      'if',
+      field('condition', $._value),
+      'then',
+      field('consequence', choice($.block, $._top_level_item)),
+      optional(seq('else', field('alternative', choice($.block, $._top_level_item)))),
     )),
-    _if_body: $ => choice(seq('{', repeat($._top_level_item), '}'), $._top_level_item),
 
     let_statement: $ => seq(
-      'let', $.let_item, repeat(seq(',', $.let_item)), 'in',
-      choice(seq('{', repeat($._top_level_item), '}'), $._top_level_item),
+      'let',
+      field('binding', $.let_item),
+      repeat(seq(',', field('binding', $.let_item))),
+      'in',
+      field('body', choice($.block, $._top_level_item)),
     ),
     _let_field_name: $ => choice(
       $._identifier,
@@ -161,15 +198,28 @@ export default grammar({
       alias('prepend', $.identifier),
     ),
     let_item: $ => choice(
-      seq($.let_mode, $._let_field_name, optional($.range_list), '=', $._value),
-      seq($._let_field_name, optional($.range_list), '=', $._value),
+      seq(
+        field('mode', $.let_mode),
+        field('name', $._let_field_name),
+        optional(field('range', $.range_list)),
+        '=',
+        field('value', $._value),
+      ),
+      seq(
+        field('name', $._let_field_name),
+        optional(field('range', $.range_list)),
+        '=',
+        field('value', $._value),
+      ),
     ),
 
     multiclass_definition: $ => seq(
-      'multiclass', $._identifier, optional($.template_parameters),
+      'multiclass',
+      field('name', $._identifier),
+      optional(field('parameters', $.template_parameters)),
       choice(
-        seq($.parent_class_list, ';'),
-        seq(optional($.parent_class_list), '{', repeat($._multiclass_body_item), '}'),
+        seq(field('parents', $.parent_class_list), ';'),
+        seq(optional(field('parents', $.parent_class_list)), '{', repeat(field('body', $._multiclass_body_item)), '}'),
       ),
     ),
     _multiclass_body_item: $ => choice(
@@ -181,7 +231,10 @@ export default grammar({
     // Inheritance & record bodies
     // =========================================================================
     parent_class_list: $ => seq(':', $.parent_class, repeat(seq(',', $.parent_class))),
-    parent_class: $ => seq($._identifier, optional(seq('<', optional($.argument_list), '>'))),
+    parent_class: $ => seq(
+      field('name', $._identifier),
+      optional(seq('<', optional(field('arguments', $.argument_list)), '>')),
+    ),
 
     body: $ => choice(';', seq('{', repeat($._body_item), '}')),
     _body_item: $ => choice(
@@ -189,14 +242,35 @@ export default grammar({
       $.assert_statement, $.dump_statement,
     ),
 
-    field_declaration: $ => seq(optional('field'), $.type, $._identifier, optional(seq('=', $._value)), ';'),
+    field_declaration: $ => seq(
+      optional('field'),
+      field('type', $.type),
+      field('name', $._identifier),
+      optional(seq('=', field('value', $._value))),
+      ';',
+    ),
     let_assignment: $ => choice(
-      seq('let', $.let_mode, $._let_field_name, optional($.range_list), '=', $._value, ';'),
-      seq('let', $._let_field_name, optional($.range_list), '=', $._value, ';'),
+      seq(
+        'let',
+        field('mode', $.let_mode),
+        field('name', $._let_field_name),
+        optional(field('range', $.range_list)),
+        '=',
+        field('value', $._value),
+        ';',
+      ),
+      seq(
+        'let',
+        field('name', $._let_field_name),
+        optional(field('range', $.range_list)),
+        '=',
+        field('value', $._value),
+        ';',
+      ),
     ),
     let_mode: _ => choice('append', 'prepend'),
-    defvar_statement: $ => seq('defvar', $._identifier, '=', $._value, ';'),
-    assert_statement: $ => seq('assert', $._value, ',', $._value, ';'),
+    defvar_statement: $ => seq('defvar', field('name', $._identifier), '=', field('value', $._value), ';'),
+    assert_statement: $ => seq('assert', field('condition', $._value), ',', field('message', $._value), ';'),
 
     // =========================================================================
     // Values & expressions
@@ -210,8 +284,8 @@ export default grammar({
       prec.left(PREC.SUFFIX, seq($._simple_value, repeat1($._value_suffix))),
     ),
     paste_expression: $ => choice(
-      prec.left(PREC.PASTE, seq($._value, '#', $._value)),
-      prec.left(PREC.TRAILING_PASTE, seq($._value, '#')),
+      prec.left(PREC.PASTE, seq(field('left', $._value), '#', field('right', $._value))),
+      prec.left(PREC.TRAILING_PASTE, seq(field('left', $._value), '#')),
     ),
 
     _simple_value: $ => choice(
@@ -230,13 +304,22 @@ export default grammar({
     // Emit `$N` (positional) and `$name` as one token inside code literals for uniform highlighting.
     variable_substitution: _ => token.immediate(seq('$', /[A-Za-z0-9_]+/)),
 
-    anonymous_record: $ => seq($._identifier, '<', optional($.argument_list), '>'),
+    anonymous_record: $ => seq(
+      field('name', $._identifier),
+      '<', optional(field('arguments', $.argument_list)), '>',
+    ),
     bits_value: $ => seq('{', commaSepTrailing($._value), '}'),
-    list_value: $ => seq('[', commaSepTrailing($._value), ']', optional(seq('<', $.type, '>'))),
+    list_value: $ => seq(
+      '[', commaSepTrailing($._value), ']',
+      optional(seq('<', field('element_type', $.type), '>')),
+    ),
 
     // DAG `(op arg1, arg2, ...)`: operator and first arg are whitespace-separated; trailing comma allowed.
-    dag_value: $ => seq('(', $.dag_arg, commaSepTrailing($.dag_arg), ')'),
-    dag_arg: $ => choice(seq($._value, optional(seq(':', $.variable_name))), $.variable_name),
+    dag_value: $ => seq('(', field('operator', $.dag_arg), commaSepTrailing(field('argument', $.dag_arg)), ')'),
+    dag_arg: $ => choice(
+      seq(field('value', $._value), optional(seq(':', field('name', $.variable_name)))),
+      field('name', $.variable_name),
+    ),
     variable_name: _ => token(seq('$', /[A-Za-z_][A-Za-z0-9_]*/)),
 
     // =========================================================================
@@ -247,32 +330,36 @@ export default grammar({
     value_suffix_brackets: $ => seq(
       '[', $.slice_element, repeat(seq(',', $.slice_element)), optional(','), ']',
     ),
-    value_suffix_dot: $ => seq('.', $._identifier),
+    value_suffix_dot: $ => seq('.', field('field', $._identifier)),
 
     range_list: $ => seq('{', $.range_piece, repeat(seq(',', $.range_piece)), '}'),
     range_piece: $ => prec(1, choice(
-      $._value,
-      seq($._value, '...', $._value),
-      seq($._value, '-', $._value),
-      seq($._value, $.integer_literal),
+      field('start', $._value),
+      seq(field('start', $._value), '...', field('end', $._value)),
+      seq(field('start', $._value), '-', field('end', $._value)),
+      seq(field('start', $._value), field('end', $.integer_literal)),
     )),
     _foreach_range_piece: $ => choice(
-      seq($._value, '...', $._value),
-      seq($._value, '-', $._value),
-      seq($._value, $.integer_literal),
+      seq(field('start', $._value), '...', field('end', $._value)),
+      seq(field('start', $._value), '-', field('end', $._value)),
+      seq(field('start', $._value), field('end', $.integer_literal)),
     ),
     slice_element: $ => choice(
-      $._value,
-      seq($._value, '...', $._value),
-      seq($._value, '-', $._value),
-      seq($._value, $.integer_literal),
+      field('start', $._value),
+      seq(field('start', $._value), '...', field('end', $._value)),
+      seq(field('start', $._value), '-', field('end', $._value)),
+      seq(field('start', $._value), field('end', $.integer_literal)),
     ),
 
     // =========================================================================
     // Templates & arguments
     // =========================================================================
     template_parameters: $ => seq('<', $.template_parameter, repeat(seq(',', $.template_parameter)), '>'),
-    template_parameter: $ => seq($.type, $._identifier, optional(seq('=', $._value))),
+    template_parameter: $ => seq(
+      field('type', $.type),
+      field('name', $._identifier),
+      optional(seq('=', field('default', $._value))),
+    ),
 
     argument_list: $ => choice(
       seq($.positional_arguments, optional(seq(',', $.named_arguments))),
@@ -280,7 +367,7 @@ export default grammar({
     ),
     positional_arguments: $ => commaSep1($._value),
     named_arguments: $ => commaSep1($.named_argument),
-    named_argument: $ => seq($._identifier, '=', $._value),
+    named_argument: $ => seq(field('name', $._identifier), '=', field('value', $._value)),
 
     // =========================================================================
     // Bang operators
@@ -295,16 +382,25 @@ export default grammar({
       '!subst', '!substr', '!tail', '!tolower', '!toupper', '!xor',
     ),
     bang_operator_call: $ => seq(
-      $.bang_operator, optional(seq('<', $.type, '>')),
-      '(', commaSepTrailing($._value), ')',
+      field('operator', $.bang_operator),
+      optional(seq('<', field('type', $.type), '>')),
+      '(', commaSepTrailing(field('argument', $._value)), ')',
     ),
     cond_operator_call: $ => seq(
-      '!cond', '(', $.cond_clause, repeat(seq(',', $.cond_clause)), optional(','), ')',
+      '!cond', '(',
+      field('clause', $.cond_clause),
+      repeat(seq(',', field('clause', $.cond_clause))),
+      optional(','),
+      ')',
     ),
-    cond_clause: $ => seq($._value, ':', $._value),
+    cond_clause: $ => seq(field('condition', $._value), ':', field('value', $._value)),
     switch_operator_call: $ => seq(
-      '!switch', '(', $._value, ',', repeat1(seq($.switch_clause, ',')), $._value, ')',
+      '!switch', '(',
+      field('key', $._value), ',',
+      repeat1(seq(field('clause', $.switch_clause), ',')),
+      field('default', $._value),
+      ')',
     ),
-    switch_clause: $ => seq($._value, ':', $._value),
+    switch_clause: $ => seq(field('pattern', $._value), ':', field('value', $._value)),
   },
 });
