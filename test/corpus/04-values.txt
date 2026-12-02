@@ -184,6 +184,51 @@ def D { Foo x = MyClass<1, "y">; }
               (string_literal))))))))
 
 ==================
+Anonymous record with leading-digit identifier
+==================
+
+def X : Foo<[0DTensorOf<[I32]>]>;
+def Y { dag args = (ins 1DTensorOf<[Index]>:$x); }
+
+---
+
+(source_file
+  (def_definition
+    (object_name
+      (identifier))
+    (parent_class_list
+      (parent_class
+        (identifier)
+        (argument_list
+          (positional_arguments
+            (list_value
+              (anonymous_record
+                (identifier)
+                (argument_list
+                  (positional_arguments
+                    (list_value
+                      (identifier))))))))))
+    (body))
+  (def_definition
+    (object_name
+      (identifier))
+    (body
+      (field_declaration
+        (type)
+        (identifier)
+        (dag_value
+          (dag_arg
+            (identifier))
+          (dag_arg
+            (anonymous_record
+              (identifier)
+              (argument_list
+                (positional_arguments
+                  (list_value
+                    (identifier)))))
+            (variable_name)))))))
+
+==================
 Named arguments after positional
 ==================
 
