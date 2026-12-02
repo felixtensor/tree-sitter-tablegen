@@ -187,3 +187,89 @@ defm Prefix#Suffix : Expansion<Holder>;
         (argument_list
           (positional_arguments
             (identifier)))))))
+
+==================
+Preprocessor directives inside parent list and record body
+==================
+
+def A : P,
+#ifdef X
+  Q,
+#else
+  R,
+#endif
+  S {
+  #ifdef HAS_EXTRA
+  int extra = 1;
+  #endif
+}
+
+---
+
+(source_file
+  (def_definition
+    (object_name
+      (identifier))
+    (parent_class_list
+      (parent_class
+        (identifier))
+      (preprocessor_directive
+        (macro_name))
+      (parent_class
+        (identifier))
+      (preprocessor_directive)
+      (parent_class
+        (identifier))
+      (preprocessor_directive)
+      (parent_class
+        (identifier)))
+    (body
+      (preprocessor_directive
+        (macro_name))
+      (field_declaration
+        (type)
+        (identifier)
+        (integer_literal))
+      (preprocessor_directive))))
+
+==================
+Inline paste and code/string literals are not hijacked by preprocessor
+==================
+
+def foo#endif;
+def bar #ifdef;
+def C {
+  code c = [{
+#define X 1
+  }];
+  string s = "#ifdef X";
+}
+
+---
+
+(source_file
+  (def_definition
+    (object_name
+      (paste_expression
+        (identifier)
+        (identifier)))
+    (body))
+  (def_definition
+    (object_name
+      (paste_expression
+        (identifier)
+        (identifier)))
+    (body))
+  (def_definition
+    (object_name
+      (identifier))
+    (body
+      (field_declaration
+        (type)
+        (identifier)
+        (code_literal
+          (code_chunk)))
+      (field_declaration
+        (type)
+        (identifier)
+        (string_literal)))))

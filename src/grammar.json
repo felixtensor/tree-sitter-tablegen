@@ -19,10 +19,6 @@
         },
         {
           "type": "SYMBOL",
-          "name": "preprocessor_directive"
-        },
-        {
-          "type": "SYMBOL",
           "name": "class_definition"
         },
         {
@@ -91,7 +87,12 @@
           "type": "SEQ",
           "members": [
             {
-              "type": "STRING",
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_preproc_define"
+              },
+              "named": false,
               "value": "#define"
             },
             {
@@ -104,7 +105,12 @@
           "type": "SEQ",
           "members": [
             {
-              "type": "STRING",
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_preproc_ifdef"
+              },
+              "named": false,
               "value": "#ifdef"
             },
             {
@@ -117,7 +123,12 @@
           "type": "SEQ",
           "members": [
             {
-              "type": "STRING",
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_preproc_ifndef"
+              },
+              "named": false,
               "value": "#ifndef"
             },
             {
@@ -127,11 +138,21 @@
           ]
         },
         {
-          "type": "STRING",
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_preproc_else"
+          },
+          "named": false,
           "value": "#else"
         },
         {
-          "type": "STRING",
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_preproc_endif"
+          },
+          "named": false,
           "value": "#endif"
         }
       ]
@@ -2430,6 +2451,10 @@
     {
       "type": "SYMBOL",
       "name": "block_comment"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "preprocessor_directive"
     }
   ],
   "conflicts": [
@@ -2458,6 +2483,26 @@
     {
       "type": "SYMBOL",
       "name": "block_comment"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_preproc_define"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_preproc_ifdef"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_preproc_ifndef"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_preproc_else"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_preproc_endif"
     },
     {
       "type": "SYMBOL",
