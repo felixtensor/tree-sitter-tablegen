@@ -410,3 +410,29 @@ foreach i = !instances<Foo>() in def;
         (identifier)))
     (def_definition
       (body))))
+
+==================
+Range piece with value expression
+==================
+
+def D { let Inst{13} = cpol{CPolBit.GLC}; }
+
+---
+
+(source_file
+  (def_definition
+    (object_name
+      (identifier))
+    (body
+      (let_assignment
+        (identifier)
+        (range_list
+          (range_piece
+            (integer_literal)))
+        (identifier)
+        (value_suffix_braces
+          (range_list
+            (range_piece
+              (identifier)
+              (value_suffix_dot
+                (identifier)))))))))

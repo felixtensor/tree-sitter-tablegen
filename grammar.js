@@ -45,7 +45,6 @@ export default grammar({
   ],
   conflicts: $ => [
     [$.positional_arguments], // `,` after positional arg: next positional arg vs named args
-    [$.range_piece, $._simple_value], // `foreach` iterator: `integer_literal` starts range piece or value
   ],
 
   rules: {
@@ -122,7 +121,7 @@ export default grammar({
     dump_statement: $ => seq('dump', $._value, ';'),
 
     foreach_statement: $ => seq(
-      'foreach', $._identifier, '=', choice($.range_list, $.range_piece, $._value), 'in',
+      'foreach', $._identifier, '=', choice($.range_list, alias($._foreach_range_piece, $.range_piece), $._value), 'in',
       choice(seq('{', repeat($._top_level_item), '}'), $._top_level_item),
     ),
 
@@ -214,11 +213,16 @@ export default grammar({
     value_suffix_dot: $ => seq('.', $._identifier),
 
     range_list: $ => seq('{', $.range_piece, repeat(seq(',', $.range_piece)), '}'),
-    range_piece: $ => choice(
-      $.integer_literal,
-      seq($.integer_literal, '...', $.integer_literal),
-      seq($.integer_literal, '-', $.integer_literal),
-      seq($.integer_literal, $.integer_literal),
+    range_piece: $ => prec(1, choice(
+      $._value,
+      seq($._value, '...', $._value),
+      seq($._value, '-', $._value),
+      seq($._value, $.integer_literal),
+    )),
+    _foreach_range_piece: $ => choice(
+      seq($._value, '...', $._value),
+      seq($._value, '-', $._value),
+      seq($._value, $.integer_literal),
     ),
     slice_element: $ => choice(
       $._value,
