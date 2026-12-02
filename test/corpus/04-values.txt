@@ -436,3 +436,89 @@ def D { let Inst{13} = cpol{CPolBit.GLC}; }
               (identifier)
               (value_suffix_dot
                 (identifier)))))))))
+
+==================
+DAG operator with slice suffix and paste expression
+==================
+
+def : Pat<(P[0] GPR:$val), (nodes[0] $a, $b)>;
+def D {
+  dag x = (foo#bar $a);
+  dag y = (apply [{ return true; }]);
+  dag z = (op a, [0]);
+}
+def A#B# : Base;
+
+---
+
+(source_file
+  (def_definition
+    (parent_class_list
+      (parent_class
+        (identifier)
+        (argument_list
+          (positional_arguments
+            (dag_value
+              (dag_arg
+                (identifier)
+                (value_suffix_brackets
+                  (slice_element
+                    (integer_literal))))
+              (dag_arg
+                (identifier)
+                (variable_name)))
+            (dag_value
+              (dag_arg
+                (identifier)
+                (value_suffix_brackets
+                  (slice_element
+                    (integer_literal))))
+              (dag_arg
+                (variable_name))
+              (dag_arg
+                (variable_name)))))))
+    (body))
+  (def_definition
+    (object_name
+      (identifier))
+    (body
+      (field_declaration
+        (type)
+        (identifier)
+        (dag_value
+          (dag_arg
+            (paste_expression
+              (identifier)
+              (identifier)))
+          (dag_arg
+            (variable_name))))
+      (field_declaration
+        (type)
+        (identifier)
+        (dag_value
+          (dag_arg
+            (identifier))
+          (dag_arg
+            (code_literal
+              (code_chunk)))))
+      (field_declaration
+        (type)
+        (identifier)
+        (dag_value
+          (dag_arg
+            (identifier))
+          (dag_arg
+            (identifier))
+          (dag_arg
+            (list_value
+              (integer_literal)))))))
+  (def_definition
+    (object_name
+      (paste_expression
+        (paste_expression
+          (identifier)
+          (identifier))))
+    (parent_class_list
+      (parent_class
+        (identifier)))
+    (body)))

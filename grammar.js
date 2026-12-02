@@ -13,6 +13,13 @@ const commaSep1 = rule => seq(rule, repeat(seq(',', rule)));
 /** @param {RuleOrLiteral} rule */
 const commaSepTrailing = rule => optional(seq(rule, repeat(seq(',', rule)), optional(',')));
 
+// Operator precedence ladder (lowest to highest, matching TGParser::ParseValue).
+const PREC = {
+  TRAILING_PASTE: 1,
+  PASTE: 2,
+  SUFFIX: 3,
+};
+
 // Global reserved keywords matching `TGLexer::LexIdentifier()` (26 keywords).
 // `append` and `prepend` are contextual keywords in `let` statements, not reserved.
 const RESERVED_KEYWORDS = [
@@ -115,7 +122,21 @@ export default grammar({
     ),
     def_definition: $ => seq('def', optional($.object_name), optional($.parent_class_list), $.body),
     defm_definition: $ => seq('defm', optional($.object_name), $.parent_class_list, ';'),
-    object_name: $ => $._value,
+    // Matches TGParser::ParseValue(..., ParseNameMode): `{` begins the record
+    // body rather than a bit-range suffix on the object name.
+    object_name: $ => $._name_value,
+    _name_value: $ => choice(
+      $._name_suffixed_value,
+      alias($._name_paste_expression, $.paste_expression),
+    ),
+    _name_suffixed_value: $ => choice(
+      $._simple_value,
+      prec.left(PREC.SUFFIX, seq($._simple_value, repeat1(choice($.value_suffix_brackets, $.value_suffix_dot)))),
+    ),
+    _name_paste_expression: $ => choice(
+      prec.left(PREC.PASTE, seq($._name_value, '#', $._name_value)),
+      prec.left(PREC.TRAILING_PASTE, seq($._name_value, '#')),
+    ),
     defset_definition: $ => seq('defset', $.type, $._identifier, '=', '{', repeat($._top_level_item), '}'),
     deftype_definition: $ => seq('deftype', $._identifier, '=', $.type, ';'),
     dump_statement: $ => seq('dump', $._value, ';'),
@@ -171,11 +192,18 @@ export default grammar({
     // =========================================================================
     // Values & expressions
     // =========================================================================
-    _value: $ => prec.left(choice(
-      seq($._simple_value, repeat($._value_suffix)),
+    _value: $ => choice(
+      $._suffixed_value,
       $.paste_expression,
-    )),
-    paste_expression: $ => prec.left(seq($._value, '#', optional($._value))),
+    ),
+    _suffixed_value: $ => choice(
+      $._simple_value,
+      prec.left(PREC.SUFFIX, seq($._simple_value, repeat1($._value_suffix))),
+    ),
+    paste_expression: $ => choice(
+      prec.left(PREC.PASTE, seq($._value, '#', $._value)),
+      prec.left(PREC.TRAILING_PASTE, seq($._value, '#')),
+    ),
 
     _simple_value: $ => choice(
       $.integer_literal, $.string_literal, $.boolean_literal, $.unset_value,
