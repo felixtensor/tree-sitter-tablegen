@@ -656,10 +656,6 @@
           "named": true
         },
         {
-          "type": "preprocessor_directive",
-          "named": true
-        },
-        {
           "type": "type",
           "named": true
         }
@@ -1027,10 +1023,6 @@
           "named": true
         },
         {
-          "type": "preprocessor_directive",
-          "named": true
-        },
-        {
           "type": "range_list",
           "named": true
         },
@@ -1171,10 +1163,6 @@
         },
         {
           "type": "paste_expression",
-          "named": true
-        },
-        {
-          "type": "preprocessor_directive",
           "named": true
         },
         {
@@ -1456,10 +1444,6 @@
         },
         {
           "type": "multiclass_definition",
-          "named": true
-        },
-        {
-          "type": "preprocessor_directive",
           "named": true
         }
       ]
@@ -1947,6 +1931,7 @@
   {
     "type": "preprocessor_directive",
     "named": true,
+    "extra": true,
     "fields": {},
     "children": {
       "multiple": false,
@@ -2123,10 +2108,6 @@
         },
         {
           "type": "multiclass_definition",
-          "named": true
-        },
-        {
-          "type": "preprocessor_directive",
           "named": true
         }
       ]

@@ -25,7 +25,7 @@ const RESERVED_KEYWORDS = [
 // prettier-ignore
 export default grammar({
   name: 'tablegen',
-  extras: $ => [/\s+/, $.line_comment, $.block_comment],
+  extras: $ => [/\s+/, $.line_comment, $.block_comment, $.preprocessor_directive],
   // Match keyword literals against `identifier` so reserved words are never silently lexed as identifiers.
   word: $ => $.identifier,
   reserved: {
@@ -36,6 +36,11 @@ export default grammar({
     $._string_content,
     $._leading_digit_ident,
     $.block_comment,
+    $._preproc_define,
+    $._preproc_ifdef,
+    $._preproc_ifndef,
+    $._preproc_else,
+    $._preproc_endif,
     $._error_sentinel,
   ],
   conflicts: $ => [
@@ -49,7 +54,7 @@ export default grammar({
     // =========================================================================
     source_file: $ => repeat($._top_level_item),
     _top_level_item: $ => choice(
-      $.include_directive, $.preprocessor_directive,
+      $.include_directive,
       $.class_definition, $.def_definition, $.defm_definition,
       $.defset_definition, $.deftype_definition,
       $.defvar_statement, $.dump_statement, $.assert_statement,
@@ -59,11 +64,11 @@ export default grammar({
 
     include_directive: $ => seq('include', $.string_literal),
     preprocessor_directive: $ => choice(
-      seq('#define', $.macro_name),
-      seq('#ifdef', $.macro_name),
-      seq('#ifndef', $.macro_name),
-      '#else',
-      '#endif',
+      seq(alias($._preproc_define, '#define'), $.macro_name),
+      seq(alias($._preproc_ifdef, '#ifdef'), $.macro_name),
+      seq(alias($._preproc_ifndef, '#ifndef'), $.macro_name),
+      alias($._preproc_else, '#else'),
+      alias($._preproc_endif, '#endif'),
     ),
     // Separate token from `identifier` (word) so reserved keywords remain valid
     // macro names (e.g. `#ifdef include`, per TGLexer::prepLexMacroName).

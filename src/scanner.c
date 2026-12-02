@@ -1,4 +1,5 @@
 #include "tree_sitter/parser.h"
+#include <string.h>
 #include <wctype.h>
 
 enum TokenType {
@@ -6,6 +7,11 @@ enum TokenType {
   STRING_CONTENT,
   LEADING_DIGIT_IDENT,
   BLOCK_COMMENT,
+  PREPROC_DEFINE,
+  PREPROC_IFDEF,
+  PREPROC_IFNDEF,
+  PREPROC_ELSE,
+  PREPROC_ENDIF,
   ERROR_SENTINEL,
 };
 
@@ -89,6 +95,73 @@ static bool scan_string_content(TSLexer *lexer) {
     return true;
   }
   return false;
+}
+
+static bool is_preproc_boundary(TSLexer *lexer) {
+  if (lexer->eof(lexer)) {
+    return true;
+  }
+  int32_t c = lexer->lookahead;
+  if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+    return true;
+  }
+  if (c == '/') {
+    advance(lexer);
+    return lexer->lookahead == '/' || lexer->lookahead == '*';
+  }
+  return false;
+}
+
+static bool scan_preprocessor_directive(TSLexer *lexer,
+                                        const bool *valid_symbols) {
+  // Matches `TGLexer::prepIsDirective()` at line start after optional
+  // horizontal whitespace: `#define`, `#ifdef`, `#ifndef`, `#else`, `#endif`
+  // followed by whitespace, EOF, or comment start (`//` / `/*`).
+  if (lexer->lookahead != '#') {
+    return false;
+  }
+  advance(lexer);
+
+  char buf[8];
+  unsigned len = 0;
+  while (!lexer->eof(lexer) && is_ident_continue(lexer->lookahead)) {
+    if (len < sizeof(buf) - 1) {
+      buf[len] = (char)lexer->lookahead;
+    }
+    len++;
+    advance(lexer);
+  }
+  if (len >= sizeof(buf)) {
+    return false;
+  }
+  buf[len] = '\0';
+
+  enum TokenType token;
+  if (len == 6 && memcmp(buf, "define", 6) == 0) {
+    token = PREPROC_DEFINE;
+  } else if (len == 5 && memcmp(buf, "ifdef", 5) == 0) {
+    token = PREPROC_IFDEF;
+  } else if (len == 6 && memcmp(buf, "ifndef", 6) == 0) {
+    token = PREPROC_IFNDEF;
+  } else if (len == 4 && memcmp(buf, "else", 4) == 0) {
+    token = PREPROC_ELSE;
+  } else if (len == 5 && memcmp(buf, "endif", 5) == 0) {
+    token = PREPROC_ENDIF;
+  } else {
+    return false;
+  }
+
+  if (!valid_symbols[token]) {
+    return false;
+  }
+
+  lexer->mark_end(lexer);
+  if (!is_preproc_boundary(lexer)) {
+    return false;
+  }
+
+  lexer->result_symbol = token;
+  return true;
 }
 
 static bool scan_block_comment(TSLexer *lexer) {
@@ -194,17 +267,26 @@ bool tree_sitter_tablegen_external_scanner_scan(void *payload, TSLexer *lexer,
     return scan_string_content(lexer);
   }
 
-  // 4. Skip whitespace for regular external tokens.
+  // 4. Shared whitespace skipping with line-start tracking (`FileOrLineStart`).
+  bool at_line_start = (lexer->get_column(lexer) == 0);
   while (!lexer->eof(lexer) && iswspace((wint_t)lexer->lookahead)) {
+    if (lexer->lookahead == '\n' || lexer->lookahead == '\r') {
+      at_line_start = true;
+    }
     lexer->advance(lexer, true);
   }
 
-  // 5. Nested block comment `/* ... */`.
+  // 5. Line-start preprocessor directive keywords (`#define`, `#ifdef`, ...).
+  if (at_line_start && lexer->lookahead == '#') {
+    return scan_preprocessor_directive(lexer, valid_symbols);
+  }
+
+  // 6. Nested block comment `/* ... */`.
   if (valid_symbols[BLOCK_COMMENT] && lexer->lookahead == '/') {
     return scan_block_comment(lexer);
   }
 
-  // 6. Leading-digit identifier `[0-9]+[A-Za-z_][A-Za-z0-9_]*`.
+  // 7. Leading-digit identifier `[0-9]+[A-Za-z_][A-Za-z0-9_]*`.
   if (valid_symbols[LEADING_DIGIT_IDENT] && lexer->lookahead >= '0' &&
       lexer->lookahead <= '9') {
     return scan_leading_digit_ident(lexer);
