@@ -155,7 +155,15 @@ export default grammar({
       'let', $.let_item, repeat(seq(',', $.let_item)), 'in',
       choice(seq('{', repeat($._top_level_item), '}'), $._top_level_item),
     ),
-    let_item: $ => seq(optional($.let_mode), $._identifier, optional($.range_list), '=', $._value),
+    _let_field_name: $ => choice(
+      $._identifier,
+      alias('append', $.identifier),
+      alias('prepend', $.identifier),
+    ),
+    let_item: $ => choice(
+      seq($.let_mode, $._let_field_name, optional($.range_list), '=', $._value),
+      seq($._let_field_name, optional($.range_list), '=', $._value),
+    ),
 
     multiclass_definition: $ => seq(
       'multiclass', $._identifier, optional($.template_parameters),
@@ -182,8 +190,9 @@ export default grammar({
     ),
 
     field_declaration: $ => seq(optional('field'), $.type, $._identifier, optional(seq('=', $._value)), ';'),
-    let_assignment: $ => seq(
-      'let', optional($.let_mode), $._identifier, optional($.range_list), '=', $._value, ';',
+    let_assignment: $ => choice(
+      seq('let', $.let_mode, $._let_field_name, optional($.range_list), '=', $._value, ';'),
+      seq('let', $._let_field_name, optional($.range_list), '=', $._value, ';'),
     ),
     let_mode: _ => choice('append', 'prepend'),
     defvar_statement: $ => seq('defvar', $._identifier, '=', $._value, ';'),

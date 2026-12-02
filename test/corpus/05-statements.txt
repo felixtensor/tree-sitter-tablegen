@@ -275,3 +275,53 @@ foreach j = { 0-3, 5 } in def Z;
       (object_name
         (identifier))
       (body))))
+
+==================
+Contextual let keywords append and prepend as field names
+==================
+
+def X {
+  int append = 1;
+  int prepend = 2;
+  let append = 42;
+  let prepend = 99;
+  let append append = [5];
+}
+let prepend prepend = [1] in def Y;
+
+---
+
+(source_file
+  (def_definition
+    (object_name
+      (identifier))
+    (body
+      (field_declaration
+        (type)
+        (identifier)
+        (integer_literal))
+      (field_declaration
+        (type)
+        (identifier)
+        (integer_literal))
+      (let_assignment
+        (identifier)
+        (integer_literal))
+      (let_assignment
+        (identifier)
+        (integer_literal))
+      (let_assignment
+        (let_mode)
+        (identifier)
+        (list_value
+          (integer_literal)))))
+  (let_statement
+    (let_item
+      (let_mode)
+      (identifier)
+      (list_value
+        (integer_literal)))
+    (def_definition
+      (object_name
+        (identifier))
+      (body))))
