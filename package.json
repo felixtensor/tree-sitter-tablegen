@@ -58,6 +58,8 @@
     "test:bindings": "node --test bindings/node/*_test.js",
     "test:examples": "tree-sitter parse --quiet --stat examples/**/*.td",
     "test:all": "npm run test && npm run test:examples",
-    "prebuildify": "prebuildify --napi --strip"
+    "fuzz": "node scripts/fuzz.mjs",
+    "prebuildify": "prebuildify --napi --strip",
+    "prebuildify:release": "prebuildify -t 20.19.5"
   }
 }
