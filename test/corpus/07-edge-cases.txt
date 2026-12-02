@@ -8,13 +8,13 @@ def : Foo<1>;
 
 (source_file
   (def_definition
-    (parent_class_list
+    parents: (parent_class_list
       (parent_class
-        (identifier)
-        (argument_list
+        name: (identifier)
+        arguments: (argument_list
           (positional_arguments
             (integer_literal)))))
-    (body)))
+    body: (body)))
 
 ==================
 Empty multiclass
@@ -26,7 +26,7 @@ multiclass MC { }
 
 (source_file
   (multiclass_definition
-    (identifier)))
+    name: (identifier)))
 
 ==================
 Defm chain (defm without name, only inheritance)
@@ -38,12 +38,12 @@ defm : Foo, Bar<1>;
 
 (source_file
   (defm_definition
-    (parent_class_list
+    parents: (parent_class_list
       (parent_class
-        (identifier))
+        name: (identifier))
       (parent_class
-        (identifier)
-        (argument_list
+        name: (identifier)
+        arguments: (argument_list
           (positional_arguments
             (integer_literal)))))))
 
@@ -60,6 +60,8 @@ class C {
 
 ---
 
+
+
 ==================
 If inside class body is error
 :error
@@ -73,6 +75,8 @@ class C {
 
 ---
 
+
+
 ==================
 Field declaration inside foreach block is error
 :error
@@ -84,6 +88,8 @@ foreach i = 0...1 in {
 
 ---
 
+
+
 ==================
 Field with code literal value
 ==================
@@ -94,12 +100,12 @@ class C { code body = [{ return $x; }]; }
 
 (source_file
   (class_definition
-    (identifier)
-    (body
+    name: (identifier)
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (code_literal
+        type: (type)
+        name: (identifier)
+        value: (code_literal
           (code_chunk)
           (variable_substitution)
           (code_chunk))))))
@@ -131,71 +137,71 @@ defm Prefix#Suffix : Expansion<Holder>;
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body))
+    body: (body))
   (def_definition
-    (object_name
+    name: (object_name
       (paste_expression
-        (identifier)
-        (identifier)))
-    (body))
+        left: (identifier)
+        right: (identifier)))
+    body: (body))
   (def_definition
-    (object_name
+    name: (object_name
       (bang_operator_call
-        (bang_operator)
-        (string_literal)
-        (string_literal)))
-    (body))
+        operator: (bang_operator)
+        argument: (string_literal)
+        argument: (string_literal)))
+    body: (body))
   (def_definition
-    (object_name
+    name: (object_name
       (string_literal))
-    (body))
+    body: (body))
   (def_definition
-    (object_name
+    name: (object_name
       (string_literal))
-    (body))
+    body: (body))
   (class_definition
-    (identifier)
-    (body
+    name: (identifier)
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal))))
+        type: (type)
+        name: (identifier)
+        value: (string_literal))))
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (parent_class_list
+    parents: (parent_class_list
       (parent_class
-        (identifier)))
-    (body))
+        name: (identifier)))
+    body: (body))
   (multiclass_definition
-    (identifier)
-    (template_parameters
+    name: (identifier)
+    parameters: (template_parameters
       (template_parameter
-        (type
-          (identifier))
-        (identifier)))
-    (def_definition
-      (object_name
+        type: (type
+          name: (identifier))
+        name: (identifier)))
+    body: (def_definition
+      name: (object_name
         (identifier)
         (value_suffix_dot
-          (identifier)))
-      (body))
-    (def_definition
-      (object_name
+          field: (identifier)))
+      body: (body))
+    body: (def_definition
+      name: (object_name
         (code_literal
           (code_chunk)))
-      (body)))
+      body: (body)))
   (defm_definition
-    (object_name
+    name: (object_name
       (paste_expression
-        (identifier)
-        (identifier)))
-    (parent_class_list
+        left: (identifier)
+        right: (identifier)))
+    parents: (parent_class_list
       (parent_class
-        (identifier)
-        (argument_list
+        name: (identifier)
+        arguments: (argument_list
           (positional_arguments
             (identifier)))))))
 
@@ -219,28 +225,28 @@ def A : P,
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (parent_class_list
+    parents: (parent_class_list
       (parent_class
-        (identifier))
+        name: (identifier))
       (preprocessor_directive
-        (macro_name))
+        name: (macro_name))
       (parent_class
-        (identifier))
+        name: (identifier))
       (preprocessor_directive)
       (parent_class
-        (identifier))
+        name: (identifier))
       (preprocessor_directive)
       (parent_class
-        (identifier)))
-    (body
+        name: (identifier)))
+    body: (body
       (preprocessor_directive
-        (macro_name))
+        name: (macro_name))
       (field_declaration
-        (type)
-        (identifier)
-        (integer_literal))
+        type: (type)
+        name: (identifier)
+        value: (integer_literal))
       (preprocessor_directive))))
 
 ==================
@@ -260,27 +266,27 @@ def C {
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (paste_expression
-        (identifier)
-        (identifier)))
-    (body))
+        left: (identifier)
+        right: (identifier)))
+    body: (body))
   (def_definition
-    (object_name
+    name: (object_name
       (paste_expression
-        (identifier)
-        (identifier)))
-    (body))
+        left: (identifier)
+        right: (identifier)))
+    body: (body))
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (code_literal
+        type: (type)
+        name: (identifier)
+        value: (code_literal
           (code_chunk)))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal)))))
+        type: (type)
+        name: (identifier)
+        value: (string_literal)))))

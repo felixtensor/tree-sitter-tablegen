@@ -8,16 +8,16 @@ defm Name : Foo<1>, Bar;
 
 (source_file
   (defm_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (parent_class_list
+    parents: (parent_class_list
       (parent_class
-        (identifier)
-        (argument_list
+        name: (identifier)
+        arguments: (argument_list
           (positional_arguments
             (integer_literal))))
       (parent_class
-        (identifier)))))
+        name: (identifier)))))
 
 ==================
 defm without name
@@ -29,9 +29,9 @@ defm : Foo;
 
 (source_file
   (defm_definition
-    (parent_class_list
+    parents: (parent_class_list
       (parent_class
-        (identifier)))))
+        name: (identifier)))))
 
 ==================
 defset with body
@@ -43,17 +43,18 @@ defset list<C> Group = { def A; def B; }
 
 (source_file
   (defset_definition
-    (type
-      (identifier))
-    (identifier)
-    (def_definition
-      (object_name
+    type: (type
+      element: (type
+        name: (identifier)))
+    name: (identifier)
+    body: (def_definition
+      name: (object_name
         (identifier))
-      (body))
-    (def_definition
-      (object_name
+      body: (body))
+    body: (def_definition
+      name: (object_name
         (identifier))
-      (body))))
+      body: (body))))
 
 ==================
 deftype defvar dump
@@ -67,13 +68,14 @@ dump "hello";
 
 (source_file
   (deftype_definition
-    (identifier)
-    (type))
+    name: (identifier)
+    type: (type
+      element: (type)))
   (defvar_statement
-    (identifier)
-    (integer_literal))
+    name: (identifier)
+    value: (integer_literal))
   (dump_statement
-    (string_literal)))
+    value: (string_literal)))
 
 ==================
 Foreach over range and list
@@ -88,24 +90,25 @@ foreach j = [1, 2, 3] in def Y;
 
 (source_file
   (foreach_statement
-    (identifier)
-    (range_piece
-      (integer_literal)
-      (integer_literal))
-    (def_definition
-      (object_name
-        (identifier))
-      (body)))
+    variable: (identifier)
+    iterable: (range_piece
+      start: (integer_literal)
+      end: (integer_literal))
+    body: (block
+      (def_definition
+        name: (object_name
+          (identifier))
+        body: (body))))
   (foreach_statement
-    (identifier)
-    (list_value
+    variable: (identifier)
+    iterable: (list_value
       (integer_literal)
       (integer_literal)
       (integer_literal))
-    (def_definition
-      (object_name
+    body: (def_definition
+      name: (object_name
         (identifier))
-      (body))))
+      body: (body))))
 
 ==================
 If then else
@@ -121,15 +124,17 @@ if true then {
 
 (source_file
   (if_statement
-    (boolean_literal)
-    (def_definition
-      (object_name
-        (identifier))
-      (body))
-    (def_definition
-      (object_name
-        (identifier))
-      (body))))
+    condition: (boolean_literal)
+    consequence: (block
+      (def_definition
+        name: (object_name
+          (identifier))
+        body: (body)))
+    alternative: (block
+      (def_definition
+        name: (object_name
+          (identifier))
+        body: (body)))))
 
 ==================
 Let in block
@@ -143,17 +148,18 @@ let x = 1, append y = 2 in {
 
 (source_file
   (let_statement
-    (let_item
-      (identifier)
-      (integer_literal))
-    (let_item
-      (let_mode)
-      (identifier)
-      (integer_literal))
-    (def_definition
-      (object_name
-        (identifier))
-      (body))))
+    binding: (let_item
+      name: (identifier)
+      value: (integer_literal))
+    binding: (let_item
+      mode: (let_mode)
+      name: (identifier)
+      value: (integer_literal))
+    body: (block
+      (def_definition
+        name: (object_name
+          (identifier))
+        body: (body)))))
 
 ==================
 Multiclass with body
@@ -169,24 +175,24 @@ multiclass MC<int N> {
 
 (source_file
   (multiclass_definition
-    (identifier)
-    (template_parameters
+    name: (identifier)
+    parameters: (template_parameters
       (template_parameter
-        (type)
-        (identifier)))
-    (def_definition
-      (object_name
+        type: (type)
+        name: (identifier)))
+    body: (def_definition
+      name: (object_name
         (identifier))
-      (body))
-    (defm_definition
-      (object_name
+      body: (body))
+    body: (defm_definition
+      name: (object_name
         (identifier))
-      (parent_class_list
+      parents: (parent_class_list
         (parent_class
-          (identifier))))
-    (defvar_statement
-      (identifier)
-      (identifier))))
+          name: (identifier))))
+    body: (defvar_statement
+      name: (identifier)
+      value: (identifier))))
 
 ==================
 Multiclass without body inheriting parents
@@ -198,15 +204,15 @@ multiclass M<int x> : Base<x>;
 
 (source_file
   (multiclass_definition
-    (identifier)
-    (template_parameters
+    name: (identifier)
+    parameters: (template_parameters
       (template_parameter
-        (type)
-        (identifier)))
-    (parent_class_list
+        type: (type)
+        name: (identifier)))
+    parents: (parent_class_list
       (parent_class
-        (identifier)
-        (argument_list
+        name: (identifier)
+        arguments: (argument_list
           (positional_arguments
             (identifier)))))))
 
@@ -220,9 +226,9 @@ multiclass M { dump "hi"; }
 
 (source_file
   (multiclass_definition
-    (identifier)
-    (dump_statement
-      (string_literal))))
+    name: (identifier)
+    body: (dump_statement
+      value: (string_literal))))
 
 ==================
 Multiclass without parents or body is error
@@ -233,6 +239,8 @@ multiclass M;
 
 ---
 
+
+
 ==================
 Defm without parent class list is error
 :error
@@ -241,6 +249,8 @@ Defm without parent class list is error
 defm Foo;
 
 ---
+
+
 
 ==================
 Foreach over value expression range and range list
@@ -253,28 +263,28 @@ foreach j = { 0-3, 5 } in def Z;
 
 (source_file
   (foreach_statement
-    (identifier)
-    (range_piece
-      (identifier)
-      (value_suffix_dot
-        (identifier))
-      (identifier)
-      (value_suffix_dot
-        (identifier)))
-    (def_definition
-      (body)))
+    variable: (identifier)
+    iterable: (range_piece
+      start: (identifier)
+      start: (value_suffix_dot
+        field: (identifier))
+      end: (identifier)
+      end: (value_suffix_dot
+        field: (identifier)))
+    body: (def_definition
+      body: (body)))
   (foreach_statement
-    (identifier)
-    (range_list
+    variable: (identifier)
+    iterable: (range_list
       (range_piece
-        (integer_literal)
-        (integer_literal))
+        start: (integer_literal)
+        end: (integer_literal))
       (range_piece
-        (integer_literal)))
-    (def_definition
-      (object_name
+        start: (integer_literal)))
+    body: (def_definition
+      name: (object_name
         (identifier))
-      (body))))
+      body: (body))))
 
 ==================
 Contextual let keywords append and prepend as field names
@@ -293,35 +303,35 @@ let prepend prepend = [1] in def Y;
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (integer_literal))
+        type: (type)
+        name: (identifier)
+        value: (integer_literal))
       (field_declaration
-        (type)
-        (identifier)
-        (integer_literal))
+        type: (type)
+        name: (identifier)
+        value: (integer_literal))
       (let_assignment
-        (identifier)
-        (integer_literal))
+        name: (identifier)
+        value: (integer_literal))
       (let_assignment
-        (identifier)
-        (integer_literal))
+        name: (identifier)
+        value: (integer_literal))
       (let_assignment
-        (let_mode)
-        (identifier)
-        (list_value
+        mode: (let_mode)
+        name: (identifier)
+        value: (list_value
           (integer_literal)))))
   (let_statement
-    (let_item
-      (let_mode)
-      (identifier)
-      (list_value
+    binding: (let_item
+      mode: (let_mode)
+      name: (identifier)
+      value: (list_value
         (integer_literal)))
-    (def_definition
-      (object_name
+    body: (def_definition
+      name: (object_name
         (identifier))
-      (body))))
+      body: (body))))

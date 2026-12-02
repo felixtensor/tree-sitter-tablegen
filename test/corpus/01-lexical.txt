@@ -10,9 +10,9 @@ def X;
 (source_file
   (line_comment)
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body)))
+    body: (body)))
 
 ==================
 Block comment is ignored
@@ -26,9 +26,9 @@ def X;
 (source_file
   (block_comment)
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body)))
+    body: (body)))
 
 ==================
 Nested block comment (ProgRef permits)
@@ -42,9 +42,9 @@ def X;
 (source_file
   (block_comment)
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body)))
+    body: (body)))
 
 ==================
 Deeply nested block comment (arbitrary depth)
@@ -58,9 +58,9 @@ def X;
 (source_file
   (block_comment)
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body)))
+    body: (body)))
 
 ==================
 Unclosed nested block comment is error
@@ -72,6 +72,8 @@ def X;
 
 ---
 
+
+
 ==================
 Decimal hex binary integer literals
 ==================
@@ -82,29 +84,29 @@ def X { int a = 42; int b = 0xFF; int c = 0b1010; int d = -7; int e = +3; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (integer_literal))
+        type: (type)
+        name: (identifier)
+        value: (integer_literal))
       (field_declaration
-        (type)
-        (identifier)
-        (integer_literal))
+        type: (type)
+        name: (identifier)
+        value: (integer_literal))
       (field_declaration
-        (type)
-        (identifier)
-        (integer_literal))
+        type: (type)
+        name: (identifier)
+        value: (integer_literal))
       (field_declaration
-        (type)
-        (identifier)
-        (integer_literal))
+        type: (type)
+        name: (identifier)
+        value: (integer_literal))
       (field_declaration
-        (type)
-        (identifier)
-        (integer_literal)))))
+        type: (type)
+        name: (identifier)
+        value: (integer_literal)))))
 
 ==================
 String literal with escapes
@@ -116,13 +118,13 @@ def X { string s = "a\nb"; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal
+        type: (type)
+        name: (identifier)
+        value: (string_literal
           (escape_sequence))))))
 
 ==================
@@ -144,49 +146,49 @@ def X {
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal))
+        type: (type)
+        name: (identifier)
+        value: (string_literal))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal
+        type: (type)
+        name: (identifier)
+        value: (string_literal
           (escape_sequence)))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal
+        type: (type)
+        name: (identifier)
+        value: (string_literal
           (escape_sequence)))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal
+        type: (type)
+        name: (identifier)
+        value: (string_literal
           (escape_sequence)))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal
+        type: (type)
+        name: (identifier)
+        value: (string_literal
           (escape_sequence)))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal
+        type: (type)
+        name: (identifier)
+        value: (string_literal
           (escape_sequence)))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal
+        type: (type)
+        name: (identifier)
+        value: (string_literal
           (escape_sequence)
           (escape_sequence)
           (escape_sequence)))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal
+        type: (type)
+        name: (identifier)
+        value: (string_literal
           (escape_sequence))))))
 
 ==================
@@ -205,30 +207,30 @@ def X {
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal))
+        type: (type)
+        name: (identifier)
+        value: (string_literal))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal))
+        type: (type)
+        name: (identifier)
+        value: (string_literal))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal))
+        type: (type)
+        name: (identifier)
+        value: (string_literal))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal
+        type: (type)
+        name: (identifier)
+        value: (string_literal
           (escape_sequence)))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal)))))
+        type: (type)
+        name: (identifier)
+        value: (string_literal)))))
 
 ==================
 Adjacent string atoms still concatenate across lines
@@ -243,13 +245,13 @@ def X {
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal
+        type: (type)
+        name: (identifier)
+        value: (string_literal
           (escape_sequence)
           (escape_sequence))))))
 
@@ -267,18 +269,18 @@ def X {
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal
+        type: (type)
+        name: (identifier)
+        value: (string_literal
           (line_comment)))
       (field_declaration
-        (type)
-        (identifier)
-        (string_literal
+        type: (type)
+        name: (identifier)
+        value: (string_literal
           (block_comment))))))
 
 ==================
@@ -291,21 +293,21 @@ def X { bit a = true; bit b = false; bit c = ?; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (boolean_literal))
+        type: (type)
+        name: (identifier)
+        value: (boolean_literal))
       (field_declaration
-        (type)
-        (identifier)
-        (boolean_literal))
+        type: (type)
+        name: (identifier)
+        value: (boolean_literal))
       (field_declaration
-        (type)
-        (identifier)
-        (unset_value)))))
+        type: (type)
+        name: (identifier)
+        value: (unset_value)))))
 
 ==================
 Identifier with leading digit
@@ -317,9 +319,9 @@ def 3rdX;
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body)))
+    body: (body)))
 
 ==================
 Uppercase 0X and 0B prefixes are leading-digit identifiers
@@ -332,13 +334,13 @@ def 0B10;
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body))
+    body: (body))
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body)))
+    body: (body)))
 
 ==================
 Leading-digit and standard identifiers share identical CST shape
@@ -352,19 +354,19 @@ class 3rdClass : 2ndParent<1stArg, NormalArg>;
 1:0  - 2:0    source_file
 1:0  - 1:46     class_definition
 1:0  - 1:5        "class"
-1:6  - 1:14       identifier `3rdClass`
-1:15 - 1:45       parent_class_list
+1:6  - 1:14       name: identifier `3rdClass`
+1:15 - 1:45       parents: parent_class_list
 1:15 - 1:16         ":"
 1:17 - 1:45         parent_class
-1:17 - 1:26           identifier `2ndParent`
+1:17 - 1:26           name: identifier `2ndParent`
 1:26 - 1:27           "<"
-1:27 - 1:44           argument_list
+1:27 - 1:44           arguments: argument_list
 1:27 - 1:44             positional_arguments
 1:27 - 1:33               identifier `1stArg`
 1:33 - 1:34               ","
 1:35 - 1:44               identifier `NormalArg`
 1:44 - 1:45           ">"
-1:45 - 1:46       body
+1:45 - 1:46       body: body
 1:45 - 1:46         ";"
 
 ==================
@@ -376,6 +378,8 @@ def X { int class = 1; }
 
 ---
 
+
+
 ==================
 Reserved keyword rejected as class name
 :error
@@ -384,6 +388,8 @@ Reserved keyword rejected as class name
 class def;
 
 ---
+
+
 
 ==================
 Reserved keywords remain valid as preprocessor macro names
@@ -397,7 +403,7 @@ Reserved keywords remain valid as preprocessor macro names
 
 (source_file
   (preprocessor_directive
-    (macro_name))
+    name: (macro_name))
   (preprocessor_directive
-    (macro_name))
+    name: (macro_name))
   (preprocessor_directive))

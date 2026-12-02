@@ -8,13 +8,13 @@ def D { code c = [{}]; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (code_literal)))))
+        type: (type)
+        name: (identifier)
+        value: (code_literal)))))
 
 ==================
 Code block with text only
@@ -26,13 +26,13 @@ def D { code c = [{ int x = 1; }]; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (code_literal
+        type: (type)
+        name: (identifier)
+        value: (code_literal
           (code_chunk))))))
 
 ==================
@@ -45,13 +45,13 @@ def D { code c = [{ return $value + $other; }]; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (code_literal
+        type: (type)
+        name: (identifier)
+        value: (code_literal
           (code_chunk)
           (variable_substitution)
           (code_chunk)
@@ -68,13 +68,13 @@ def D { code c = [{ if (x) { return; } }]; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (code_literal
+        type: (type)
+        name: (identifier)
+        value: (code_literal
           (code_chunk))))))
 
 ==================
@@ -87,13 +87,13 @@ def D { code c = [{ /* cpp */ return $x; }]; }
 
 (source_file
   (def_definition
-    (object_name
+    name: (object_name
       (identifier))
-    (body
+    body: (body
       (field_declaration
-        (type)
-        (identifier)
-        (code_literal
+        type: (type)
+        name: (identifier)
+        value: (code_literal
           (code_chunk)
           (variable_substitution)
           (code_chunk))))))
