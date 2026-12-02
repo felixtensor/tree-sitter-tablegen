@@ -78,7 +78,7 @@ def D { dag x = (op a, b:$name, $bare); }
 Value suffix range_list bit access and slice
 ==================
 
-def D { int a = X{0}; int b = X{0...3}; int c = X{0,2,4}; int d = X[0]; int e = X[0...3]; int f = X.field; }
+def D { int a = X{0}; int b = X{0...3}; int c = X{0,2,4}; int d = X[0]; int e = X[0...3]; int f = X.member; }
 
 ---
 

@@ -13,12 +13,24 @@ const commaSep1 = rule => seq(rule, repeat(seq(',', rule)));
 /** @param {RuleOrLiteral} rule */
 const commaSepTrailing = rule => optional(seq(rule, repeat(seq(',', rule)), optional(',')));
 
+// Global reserved keywords matching `TGLexer::LexIdentifier()` (26 keywords).
+// `append` and `prepend` are contextual keywords in `let` statements, not reserved.
+const RESERVED_KEYWORDS = [
+  'int', 'bit', 'bits', 'string', 'list', 'code', 'dag',
+  'class', 'def', 'true', 'false', 'foreach', 'defm', 'defset', 'deftype',
+  'multiclass', 'field', 'let', 'in', 'defvar', 'include',
+  'if', 'then', 'else', 'assert', 'dump',
+];
+
 // prettier-ignore
 export default grammar({
   name: 'tablegen',
   extras: $ => [/\s+/, $.line_comment, $.block_comment],
   // Match keyword literals against `identifier` so reserved words are never silently lexed as identifiers.
   word: $ => $.identifier,
+  reserved: {
+    global: _ => RESERVED_KEYWORDS,
+  },
   externals: $ => [
     $.code_chunk,
     $._string_content,
