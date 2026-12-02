@@ -85,14 +85,38 @@ jobs:
           git --no-pager diff --no-ext-diff
           exit 1
 
-      # Errors-only: every shipped query must compile against the grammar.
-      # tree-sitter test exercises highlights.scm only, so this is the sole
-      # guard for locals/injections node-name drift.
-      - name: Check queries compile against grammar
+      # Errors-only: every shipped query must compile against the grammar,
+      # tags.scm must validate under tree-sitter-tags, highlights.scm may only
+      # use standard captures plus the documented 5-capture allowlist, and
+      # folds/indents queries must smoke-match real TableGen constructs.
+      - name: Check queries compile and validate
         run: |
           set -euo pipefail
           example="$(find examples -name '*.td' -print -quit)"
           for query in queries/*.scm; do
             echo "Compiling ${query}"
             tree-sitter query "${query}" "${example}" >/dev/null
+          done
+
+          echo "Validating tags query"
+          tags_output="$(tree-sitter tags test/highlight/integration/mlir_ods.td)"
+          printf '%s\n' "${tags_output}" | grep -q 'My_Op.*class'
+          printf '%s\n' "${tags_output}" | grep -q 'My_BinaryOps.*macro'
+          printf '%s\n' "${tags_output}" | grep -q 'AddOp.*constant'
+
+          echo "Validating highlight capture vocabulary"
+          check_stderr="$(tree-sitter highlight --check test/highlight/integration/mlir_ods.td --query-paths queries/highlights.scm 2>&1 >/dev/null)"
+          unexpected="$(printf '%s\n' "${check_stderr}" | grep -E '^\* ' | grep -Ev '^\* (keyword\.import|type\.definition|keyword\.directive|function\.macro|constant\.macro)$' || true)"
+          if [ -n "${unexpected}" ]; then
+            echo "::error::Unexpected non-standard highlight captures detected:"
+            printf '%s\n' "${unexpected}"
+            exit 1
+          fi
+
+          echo "Smoke-testing folds and indents query captures"
+          folds_output="$(tree-sitter query queries/folds.scm test/highlight/integration/mlir_ods.td)"
+          printf '%s\n' "${folds_output}" | grep -q 'fold,'
+          indents_output="$(tree-sitter query queries/indents.scm test/highlight/statements/control_flow_and_let.td)"
+          for cap in indent.begin indent.branch indent.end indent.ignore; do
+            printf '%s\n' "${indents_output}" | grep -q "${cap},"
           done
