@@ -130,17 +130,14 @@ static bool scan_block_comment(TSLexer *lexer) {
 
 static bool scan_leading_digit_ident(TSLexer *lexer) {
   // Leading-digit identifier: `[0-9]+[A-Za-z_][A-Za-z0-9_]*`.
-  // Emitted only here because tree-sitter's built-in lexer can't outrank
-  // `integer_literal` (whose precedence wins ties) without losing on hex/bin
-  // tokens. We require at least one digit followed by a letter/underscore
-  // before committing, so plain numeric tokens stay with `integer_literal`.
+  // Per `TGLexer::LexNumber()`, only lowercase `0x` / `0b` introduce hex and
+  // binary integers; uppercase `0X...` / `0B...` are identifiers.
   if (lexer->lookahead < '0' || lexer->lookahead > '9') {
     return false;
   }
   bool first_zero = lexer->lookahead == '0';
   advance(lexer);
-  if (first_zero && (lexer->lookahead == 'x' || lexer->lookahead == 'X' ||
-                     lexer->lookahead == 'b' || lexer->lookahead == 'B')) {
+  if (first_zero && (lexer->lookahead == 'x' || lexer->lookahead == 'b')) {
     return false;
   }
   while (lexer->lookahead >= '0' && lexer->lookahead <= '9') {

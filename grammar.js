@@ -53,17 +53,21 @@ export default grammar({
       '#else',
       '#endif',
     ),
-    macro_name: _ => /[A-Za-z_][A-Za-z0-9_]*/,
+    // Separate token from `identifier` (word) so reserved keywords remain valid
+    // macro names (e.g. `#ifdef include`, per TGLexer::prepLexMacroName).
+    macro_name: _ => token(prec(1, /[A-Za-z_][A-Za-z0-9_]*/)),
 
     // =========================================================================
     // Comments & literals
     // =========================================================================
     line_comment: _ => token(seq('//', /[^\r\n]*/)),
 
-    // Identifiers may start with digits (e.g. `3rdX`, `1OverrideOp`); `integer_literal`
-    // wins purely numeric / hex / binary ties via higher token precedence.
-    identifier: _ => token(/[A-Za-z_0-9][A-Za-z0-9_]*/),
-    integer_literal: _ => token(prec(1, /[+-]?(0x[0-9a-fA-F]+|0b[01]+|[0-9]+)/)),
+    // Standard identifiers start with `[A-Za-z_]`; leading-digit identifiers
+    // (e.g. `3rdX`, `0DTensorOf`, `0X10`) come from the external scanner and
+    // surface uniformly as `identifier` via `_identifier`.
+    _identifier: $ => choice(alias($._leading_digit_ident, $.identifier), $.identifier),
+    identifier: _ => token(/[A-Za-z_][A-Za-z0-9_]*/),
+    integer_literal: _ => token(prec(1, /0x[0-9a-fA-F]+|0b[01]+|[+-]?[0-9]+/)),
 
     // Adjacent string literals concatenate into one node (TGParser::ParseSimpleValue).
     // Inner content is scanned by external `_string_content` before `block_comment` /
@@ -82,7 +86,7 @@ export default grammar({
       'bit', 'int', 'string', 'dag', 'code',
       seq('bits', '<', $.integer_literal, '>'),
       seq('list', '<', $._type, '>'),
-      $.identifier, // ClassID
+      $._identifier, // ClassID
     ),
     // Visible alias for highlight and AST queries.
     type: $ => $._type,
@@ -91,17 +95,17 @@ export default grammar({
     // Declarations & control flow
     // =========================================================================
     class_definition: $ => seq(
-      'class', $.identifier, optional($.template_parameters), optional($.parent_class_list), $.body,
+      'class', $._identifier, optional($.template_parameters), optional($.parent_class_list), $.body,
     ),
     def_definition: $ => seq('def', optional($.object_name), optional($.parent_class_list), $.body),
     defm_definition: $ => seq('defm', optional($.object_name), optional($.parent_class_list), ';'),
     object_name: $ => $._value,
-    defset_definition: $ => seq('defset', $.type, $.identifier, '=', '{', repeat($._top_level_item), '}'),
-    deftype_definition: $ => seq('deftype', $.identifier, '=', $.type, ';'),
+    defset_definition: $ => seq('defset', $.type, $._identifier, '=', '{', repeat($._top_level_item), '}'),
+    deftype_definition: $ => seq('deftype', $._identifier, '=', $.type, ';'),
     dump_statement: $ => seq('dump', $._value, ';'),
 
     foreach_statement: $ => seq(
-      'foreach', $.identifier, '=', choice($.range_list, $.range_piece, $._value), 'in',
+      'foreach', $._identifier, '=', choice($.range_list, $.range_piece, $._value), 'in',
       choice(seq('{', repeat($._foreach_body_item), '}'), $._foreach_body_item),
     ),
     _foreach_body_item: $ => choice($._top_level_item, $.field_declaration, $.let_assignment),
@@ -115,10 +119,10 @@ export default grammar({
       'let', $.let_item, repeat(seq(',', $.let_item)), 'in',
       choice(seq('{', repeat($._foreach_body_item), '}'), $._foreach_body_item),
     ),
-    let_item: $ => seq(optional($.let_mode), $.identifier, optional($.range_list), '=', $._value),
+    let_item: $ => seq(optional($.let_mode), $._identifier, optional($.range_list), '=', $._value),
 
     multiclass_definition: $ => seq(
-      'multiclass', $.identifier, optional($.template_parameters), optional($.parent_class_list),
+      'multiclass', $._identifier, optional($.template_parameters), optional($.parent_class_list),
       '{', repeat($._multiclass_body_item), '}',
     ),
     _multiclass_body_item: $ => choice(
@@ -130,7 +134,7 @@ export default grammar({
     // Inheritance & record bodies
     // =========================================================================
     parent_class_list: $ => seq(':', $.parent_class, repeat(seq(',', $.parent_class))),
-    parent_class: $ => seq($.identifier, optional(seq('<', optional($.argument_list), '>'))),
+    parent_class: $ => seq($._identifier, optional(seq('<', optional($.argument_list), '>'))),
 
     body: $ => choice(';', seq('{', repeat($._body_item), '}')),
     _body_item: $ => choice(
@@ -138,12 +142,12 @@ export default grammar({
       $.assert_statement, $.foreach_statement, $.if_statement, $.dump_statement,
     ),
 
-    field_declaration: $ => seq(optional('field'), $.type, $.identifier, optional(seq('=', $._value)), ';'),
+    field_declaration: $ => seq(optional('field'), $.type, $._identifier, optional(seq('=', $._value)), ';'),
     let_assignment: $ => seq(
-      'let', optional($.let_mode), $.identifier, optional($.range_list), '=', $._value, ';',
+      'let', optional($.let_mode), $._identifier, optional($.range_list), '=', $._value, ';',
     ),
     let_mode: _ => choice('append', 'prepend'),
-    defvar_statement: $ => seq('defvar', $.identifier, '=', $._value, ';'),
+    defvar_statement: $ => seq('defvar', $._identifier, '=', $._value, ';'),
     assert_statement: $ => seq('assert', $._value, ',', $._value, ';'),
 
     // =========================================================================
@@ -156,14 +160,11 @@ export default grammar({
     paste_expression: $ => prec.left(seq($._value, '#', optional($._value))),
 
     _simple_value: $ => choice(
-      // External scanner emits leading-digit record names (e.g. `1OverrideOp`, `3rdX`)
-      // so they outrank `integer_literal` without stealing `0x`/`0b`; surface as `identifier`.
-      alias($._leading_digit_ident, $.identifier),
       $.integer_literal, $.string_literal, $.boolean_literal, $.unset_value,
       $.bits_value, $.list_value, $.dag_value, $.anonymous_record,
       $.bang_operator_call, $.cond_operator_call,
       prec.dynamic(1, $.code_literal),
-      $.identifier,
+      $._identifier,
     ),
 
     code_literal: $ => seq(
@@ -174,7 +175,7 @@ export default grammar({
     // Emit `$N` (positional) and `$name` as one token inside code literals for uniform highlighting.
     variable_substitution: _ => token.immediate(seq('$', /[A-Za-z0-9_]+/)),
 
-    anonymous_record: $ => seq($.identifier, '<', optional($.argument_list), '>'),
+    anonymous_record: $ => seq($._identifier, '<', optional($.argument_list), '>'),
     bits_value: $ => seq('{', commaSepTrailing($._value), '}'),
     list_value: $ => seq('[', commaSepTrailing($._value), ']', optional(seq('<', $.type, '>'))),
 
@@ -191,7 +192,7 @@ export default grammar({
     value_suffix_brackets: $ => seq(
       '[', $.slice_element, repeat(seq(',', $.slice_element)), optional(','), ']',
     ),
-    value_suffix_dot: $ => seq('.', $.identifier),
+    value_suffix_dot: $ => seq('.', $._identifier),
 
     range_list: $ => seq('{', $.range_piece, repeat(seq(',', $.range_piece)), '}'),
     range_piece: $ => choice(
@@ -211,7 +212,7 @@ export default grammar({
     // Templates & arguments
     // =========================================================================
     template_parameters: $ => seq('<', $.template_parameter, repeat(seq(',', $.template_parameter)), '>'),
-    template_parameter: $ => seq($.type, $.identifier, optional(seq('=', $._value))),
+    template_parameter: $ => seq($.type, $._identifier, optional(seq('=', $._value))),
 
     argument_list: $ => choice(
       seq($.positional_arguments, optional(seq(',', $.named_arguments))),
@@ -219,7 +220,7 @@ export default grammar({
     ),
     positional_arguments: $ => commaSep1($._value),
     named_arguments: $ => commaSep1($.named_argument),
-    named_argument: $ => seq($.identifier, '=', $._value),
+    named_argument: $ => seq($._identifier, '=', $._value),
 
     // =========================================================================
     // Bang operators
