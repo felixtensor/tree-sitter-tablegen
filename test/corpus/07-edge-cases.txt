@@ -48,7 +48,8 @@ defm : Foo, Bar<1>;
             (integer_literal)))))))
 
 ==================
-Foreach inside class body
+Foreach inside class body is error
+:error
 ==================
 
 class C {
@@ -59,19 +60,29 @@ class C {
 
 ---
 
-(source_file
-  (class_definition
-    (identifier)
-    (body
-      (foreach_statement
-        (identifier)
-        (range_piece
-          (integer_literal)
-          (integer_literal))
-        (field_declaration
-          (type)
-          (identifier)
-          (identifier))))))
+==================
+If inside class body is error
+:error
+==================
+
+class C {
+  if true then {
+    int x = 1;
+  }
+}
+
+---
+
+==================
+Field declaration inside foreach block is error
+:error
+==================
+
+foreach i = 0...1 in {
+  int x = i;
+}
+
+---
 
 ==================
 Field with code literal value

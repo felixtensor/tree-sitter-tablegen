@@ -187,3 +187,57 @@ multiclass MC<int N> {
     (defvar_statement
       (identifier)
       (identifier))))
+
+==================
+Multiclass without body inheriting parents
+==================
+
+multiclass M<int x> : Base<x>;
+
+---
+
+(source_file
+  (multiclass_definition
+    (identifier)
+    (template_parameters
+      (template_parameter
+        (type)
+        (identifier)))
+    (parent_class_list
+      (parent_class
+        (identifier)
+        (argument_list
+          (positional_arguments
+            (identifier)))))))
+
+==================
+Multiclass with dump statement
+==================
+
+multiclass M { dump "hi"; }
+
+---
+
+(source_file
+  (multiclass_definition
+    (identifier)
+    (dump_statement
+      (string_literal))))
+
+==================
+Multiclass without parents or body is error
+:error
+==================
+
+multiclass M;
+
+---
+
+==================
+Defm without parent class list is error
+:error
+==================
+
+defm Foo;
+
+---
