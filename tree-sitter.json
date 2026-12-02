@@ -8,7 +8,11 @@
       "scope": "source.td",
       "file-types": ["td"],
       "injection-regex": "^tablegen$",
-      "class-name": "TreeSitterTablegen"
+      "class-name": "TreeSitterTablegen",
+      "highlights": "queries/highlights.scm",
+      "injections": "queries/injections.scm",
+      "locals": "queries/locals.scm",
+      "tags": "queries/tags.scm"
     }
   ],
   "metadata": {
