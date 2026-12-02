@@ -47,6 +47,32 @@ def X;
     (body)))
 
 ==================
+Deeply nested block comment (arbitrary depth)
+==================
+
+/* L1 /* L2 /* L3 /***/ */ L2 */ L1 */
+def X;
+
+---
+
+(source_file
+  (block_comment)
+  (def_definition
+    (object_name
+      (identifier))
+    (body)))
+
+==================
+Unclosed nested block comment is error
+:error
+==================
+
+/* L1 /* L2 */
+def X;
+
+---
+
+==================
 Decimal hex binary integer literals
 ==================
 
@@ -164,6 +190,47 @@ def X {
           (escape_sequence))))))
 
 ==================
+String literal with comment-like delimiters
+==================
+
+def X {
+  string a = "// not comment";
+  string b = "/// triple";
+  string c = "/* not block */";
+  string d = "\n/* after escape */";
+  string e = "https://llvm.org";
+}
+
+---
+
+(source_file
+  (def_definition
+    (object_name
+      (identifier))
+    (body
+      (field_declaration
+        (type)
+        (identifier)
+        (string_literal))
+      (field_declaration
+        (type)
+        (identifier)
+        (string_literal))
+      (field_declaration
+        (type)
+        (identifier)
+        (string_literal))
+      (field_declaration
+        (type)
+        (identifier)
+        (string_literal
+          (escape_sequence)))
+      (field_declaration
+        (type)
+        (identifier)
+        (string_literal)))))
+
+==================
 Adjacent string atoms still concatenate across lines
 ==================
 
@@ -185,6 +252,34 @@ def X {
         (string_literal
           (escape_sequence)
           (escape_sequence))))))
+
+==================
+Real comments between concatenated string atoms
+==================
+
+def X {
+  string a = "first" // real line comment
+             "second";
+  string b = "first" /* real block comment */ "second";
+}
+
+---
+
+(source_file
+  (def_definition
+    (object_name
+      (identifier))
+    (body
+      (field_declaration
+        (type)
+        (identifier)
+        (string_literal
+          (line_comment)))
+      (field_declaration
+        (type)
+        (identifier)
+        (string_literal
+          (block_comment))))))
 
 ==================
 Boolean and unset literals

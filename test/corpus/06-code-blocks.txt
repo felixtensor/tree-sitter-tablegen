@@ -76,3 +76,24 @@ def D { code c = [{ if (x) { return; } }]; }
         (identifier)
         (code_literal
           (code_chunk))))))
+
+==================
+Code block with C++ block comment stays code_chunk
+==================
+
+def D { code c = [{ /* cpp */ return $x; }]; }
+
+---
+
+(source_file
+  (def_definition
+    (object_name
+      (identifier))
+    (body
+      (field_declaration
+        (type)
+        (identifier)
+        (code_literal
+          (code_chunk)
+          (variable_substitution)
+          (code_chunk))))))
