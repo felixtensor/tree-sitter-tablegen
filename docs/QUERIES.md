@@ -1,0 +1,104 @@
+# TableGen tree-sitter queries
+
+All shipped queries follow the **standard tree-sitter capture vocabulary** (v0.27.2),
+plus five editor-common allowlisted extensions for TableGen semantics. Captures denote
+semantic roles, not theme colors.
+
+| File | Purpose | Status |
+| --- | --- | --- |
+| `queries/highlights.scm` | Syntax highlighting (core TableGen + MLIR ODS predicates) | Active, assertion-tested |
+| `queries/locals.scm` | Scopes (`PushScope()`), definitions, and references | Active, compile-checked |
+| `queries/injections.scm` | Selective C++ injection into unambiguous `code` / ODS blocks | Active, compile-checked |
+| `queries/tags.scm` | Code navigation tags (`class`, `def`, `defset`, `multiclass`, `deftype`) | Active, validated via `tree-sitter tags` |
+| `queries/folds.scm` | Code folding (`body`, `block`, `multiclass`, `defset`, `code_literal`, `block_comment`) | Active, smoke-tested |
+| `queries/indents.scm` | Auto-indentation (`nvim-treesitter` conventions) | Active, smoke-tested |
+
+## Capture Vocabulary
+
+Standard captures used in `queries/highlights.scm` (19 captures):
+
+`@comment` `@keyword` `@operator` `@function.builtin`
+`@type` `@type.builtin` `@constant` `@constant.builtin`
+`@number` `@boolean` `@string` `@string.escape`
+`@property` `@property.builtin`
+`@variable` `@variable.member` `@variable.parameter`
+`@punctuation.bracket` `@punctuation.delimiter`
+
+Intentional editor-common extensions (CI allowlist, 5 captures):
+
+| Capture | CLI fallback | Rationale |
+| --- | --- | --- |
+| `@keyword.import` | `@keyword` | First-class import highlighting in Neovim/Helix/Zed for `include` |
+| `@type.definition` | `@type` | Distinguishes `class`/`deftype` definition sites from type references |
+| `@keyword.directive` | `@keyword` | First-class preprocessor keyword highlighting (`#define`, `#ifdef`, `#ifndef`, `#else`, `#endif`) |
+| `@function.macro` | `@function` | Distinguishes TableGen `multiclass` definitions from built-in `!op` operators |
+| `@constant.macro` | `@constant` | Distinguishes preprocessor macro names from ordinary `def` record constants |
+
+## Highlight Capture Policy
+
+### Core TableGen
+
+| Construct | Capture |
+| --- | --- |
+| Line and nested block comments | `@comment` |
+| Keywords (`class`, `def`, `defm`, `defset`, `deftype`, `defvar`, `multiclass`, `let`, `in`, `foreach`, `if`, `then`, `else`, `assert`, `dump`, `field`, `append`, `prepend`) | `@keyword` |
+| `include` | `@keyword.import` |
+| Preprocessor directives & macro names | `@keyword.directive`, `@constant.macro` |
+| Builtin types (`bit`, `bits`, `int`, `string`, `dag`, `code`, `list`) | `@type.builtin` |
+| User types, parent classes, anonymous records | `@type` |
+| `class` / `deftype` definition names | `@type.definition` |
+| `def` / `defset` definition names | `@constant` |
+| `multiclass` definition names | `@function.macro` |
+| Bang operators (`!add`, `!cond`, `!switch`, ...) | `@function.builtin` |
+| `defvar` / `foreach` bindings | `@variable` |
+| Template parameters, named arguments, `$var` substitutions & DAG names | `@variable.parameter` |
+| Dot-access fields (`Rec.member`) | `@variable.member` |
+| Record field declarations and `let` target fields | `@property` |
+| Numbers, booleans, `?` unset value, strings, escapes, code chunks | `@number`, `@boolean`, `@constant.builtin`, `@string`, `@string.escape` |
+| Brackets, delimiters, operators (`=`, `#`, `...`, `-`) | `@punctuation.bracket`, `@punctuation.delimiter`, `@operator` |
+
+### MLIR ODS Dialect-Flavor Predicates
+
+Dialect conventions are kept in `queries/highlights.scm` rather than `grammar.js`:
+
+- Common ODS base classes (`Op`, `Pattern`, `Pat`, `Intrinsic`, `Attr`, `AttrDef`,
+  `TypeDef`, `Dialect`, `Interface`, `OpInterface`, `AttrInterface`, `TypeInterface`,
+  `Constraint`, `Pred`, `Property`) override `@type` → `@type.builtin`.
+- `def` names ending in `Op`, `Type`, or `Attr` override `@constant` → `@type`.
+- Common ODS field names (`arguments`, `results`, `regions`, `successors`, `summary`,
+  `description`, `hasVerifier`, `hasCanonicalizer`, `hasCanonicalizeMethod`,
+  `assemblyFormat`, `extraClassDeclaration`, `builders`, `hasFolder`) override
+  `@property` → `@property.builtin` on both `field_declaration` and `let_assignment`.
+
+## Language Injections
+
+`queries/injections.scm` injects `cpp` (with `#set! injection.combined`) into
+`code_literal` `code_chunk` nodes **only** in four unambiguous positions:
+
+1. `field_declaration` with `type: (type)` equal to `"code"`.
+2. `field_declaration` whose `name:` matches a known C++-carrying ODS key
+   (`extraClassDeclaration`, `extraClassDefinition`, `extraTraitClassDeclaration`,
+   `extraSharedClassDeclaration`, `builders`, `verify`).
+3. `let_assignment` whose `name:` matches those same keys.
+4. `let_item` (inside `let ... in`) whose `name:` matches those same keys.
+
+Arbitrary `string` fields (such as `description` or `assemblyFormat`) are intentionally
+excluded so documentation prose is never mis-highlighted as C++.
+
+## Verification
+
+```bash
+# Run corpus + test/highlight/ assertion suite
+tree-sitter test
+
+# Compile all 6 query files against the grammar
+for q in queries/*.scm; do
+  tree-sitter query "$q" test/highlight/integration/mlir_ods.td >/dev/null
+done
+
+# Validate symbol tags
+tree-sitter tags test/highlight/integration/mlir_ods.td
+
+# Check highlight capture vocabulary against the 5-capture allowlist
+tree-sitter highlight --check test/highlight/integration/mlir_ods.td --query-paths queries/highlights.scm
+```
