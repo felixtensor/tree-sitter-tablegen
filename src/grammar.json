@@ -1819,20 +1819,32 @@
       ]
     },
     "variable_substitution": {
-      "type": "IMMEDIATE_TOKEN",
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "IMMEDIATE_TOKEN",
+          "content": {
             "type": "STRING",
             "value": "$"
-          },
-          {
-            "type": "PATTERN",
-            "value": "[A-Za-z0-9_]+"
           }
-        ]
-      }
+        },
+        {
+          "type": "FIELD",
+          "name": "name",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "PATTERN",
+                "value": "[A-Za-z0-9_]+"
+              }
+            },
+            "named": true,
+            "value": "substitution_name"
+          }
+        }
+      ]
     },
     "anonymous_record": {
       "type": "SEQ",

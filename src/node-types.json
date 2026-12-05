@@ -3510,6 +3510,22 @@
     }
   },
   {
+    "type": "variable_substitution",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "substitution_name",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "!add",
     "named": false
   },
@@ -3770,6 +3786,10 @@
     "named": false
   },
   {
+    "type": "$",
+    "named": false
+  },
+  {
     "type": "(",
     "named": false
   },
@@ -3956,6 +3976,10 @@
     "named": false
   },
   {
+    "type": "substitution_name",
+    "named": true
+  },
+  {
     "type": "then",
     "named": false
   },
@@ -3969,10 +3993,6 @@
   },
   {
     "type": "variable_name",
-    "named": true
-  },
-  {
-    "type": "variable_substitution",
     "named": true
   },
   {
