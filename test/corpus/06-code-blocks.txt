@@ -53,9 +53,11 @@ def D { code c = [{ return $value + $other; }]; }
         name: (identifier)
         value: (code_literal
           (code_chunk)
-          (variable_substitution)
+          (variable_substitution
+            name: (substitution_name))
           (code_chunk)
-          (variable_substitution)
+          (variable_substitution
+            name: (substitution_name))
           (code_chunk))))))
 
 ==================
@@ -95,5 +97,42 @@ def D { code c = [{ /* cpp */ return $x; }]; }
         name: (identifier)
         value: (code_literal
           (code_chunk)
-          (variable_substitution)
+          (variable_substitution
+            name: (substitution_name))
+          (code_chunk))))))
+
+==================
+Code block variable substitution edge cases (numeric, keyword, adjacent, bare $)
+==================
+
+def D {
+  code a = [{$0$if + $_builder + $int}];
+  code b = [{ $ + $._ + $}];
+}
+
+---
+
+(source_file
+  (def_definition
+    name: (object_name
+      (identifier))
+    body: (body
+      (field_declaration
+        type: (type)
+        name: (identifier)
+        value: (code_literal
+          (variable_substitution
+            name: (substitution_name))
+          (variable_substitution
+            name: (substitution_name))
+          (code_chunk)
+          (variable_substitution
+            name: (substitution_name))
+          (code_chunk)
+          (variable_substitution
+            name: (substitution_name))))
+      (field_declaration
+        type: (type)
+        name: (identifier)
+        value: (code_literal
           (code_chunk))))))

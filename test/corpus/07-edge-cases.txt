@@ -107,7 +107,8 @@ class C { code body = [{ return $x; }]; }
         name: (identifier)
         value: (code_literal
           (code_chunk)
-          (variable_substitution)
+          (variable_substitution
+            name: (substitution_name))
           (code_chunk))))))
 
 ==================

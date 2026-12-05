@@ -310,8 +310,16 @@ export default grammar({
       repeat(choice($.code_chunk, $.variable_substitution)),
       token(seq('}', ']')),
     ),
-    // Emit `$N` (positional) and `$name` as one token inside code literals.
-    variable_substitution: _ => token.immediate(seq('$', /[A-Za-z0-9_]+/)),
+    // Split `$N` / `$name` into an anonymous `"$"` prefix and a dedicated
+    // `substitution_name` child (distinct from `identifier` so generic
+    // identifier rules and reserved keywords never hijack `$if` / `$x`).
+    // Keeping `variable_substitution` as the parent preserves compatibility
+    // for `(variable_substitution)` captures while letting sub-token queries
+    // target `"$"` and `name:` separately.
+    variable_substitution: $ => seq(
+      token.immediate('$'),
+      field('name', alias(token.immediate(/[A-Za-z0-9_]+/), $.substitution_name)),
+    ),
 
     anonymous_record: $ => seq(
       field('name', $._identifier),

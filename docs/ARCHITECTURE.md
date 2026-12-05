@@ -72,6 +72,7 @@ prefixed with `_` are implementation detail and excluded from this surface.
 | `dag_value` | `operator: dag_arg [1]`, `argument: dag_arg [*]` | `(ins I32:$lhs, I32:$rhs)` |
 | `dag_arg` | `value: _value [?]`, `name: variable_name [?]` | `I32:$lhs`, `$lhs` |
 | `code_literal` | *(`code_chunk` and `variable_substitution`)* | `[{ return $x; }]` |
+| `variable_substitution` | `name: substitution_name [1]` | `$x`, `$0`, `$_builder` |
 | `value_suffix_braces` | *(`range_list`)* | `x{7-0}` |
 | `value_suffix_brackets` | *(one or more `slice_element`)* | `xs[0...3]` |
 | `value_suffix_dot` | `field: identifier [1]` | `VTI.Unsigned` |
@@ -85,7 +86,7 @@ prefixed with `_` are implementation detail and excluded from this surface.
 
 Leaf tokens: `line_comment`, `block_comment`, `identifier`, `macro_name`,
 `integer_literal`, `string_literal`, `escape_sequence`, `boolean_literal`,
-`unset_value`, `code_chunk`, `variable_substitution`, `variable_name`,
+`unset_value`, `code_chunk`, `substitution_name`, `variable_name`,
 `let_mode`, `bang_operator`.
 
 ## Layer Table
